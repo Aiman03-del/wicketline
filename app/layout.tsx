@@ -4,6 +4,7 @@ import Link from "next/link";
 import { StoreProvider } from "@/lib/store";
 import { Header } from "@/components/header";
 import { PwaRegister } from "@/components/pwa-register";
+import { CloudErrorBanner, ImportPrompt } from "@/components/cloud-ui";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -34,6 +35,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PwaRegister />
         <StoreProvider>
           <Header />
+          <CloudErrorBanner />
+          <ImportPrompt />
           <main className="pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10">{children}</main>
           <footer className="border-t border-line py-8">
             <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 text-sm text-muted">

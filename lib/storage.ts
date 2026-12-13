@@ -56,18 +56,32 @@ export class LocalGuestAdapter implements StorageAdapter {
   }
 }
 
-/** Placeholder until Supabase is connected in phase 2. Never fakes sync. */
+/** Real cloud implementation lives in lib/cloud.ts (Supabase + RLS +
+ *  scorer-lock RPC). This class remains as the typed interface anchor. */
 export class SupabaseCloudAdapter implements CloudAdapter {
   mode = "cloud" as const;
-  private notReady(): never {
-    throw new Error("Cloud sync (Supabase) arrives in phase 2 — not available yet.");
+  async load(): Promise<AppData | null> {
+    const { cloudLoad } = await import("./cloud");
+    const { supabase } = await import("./supabase");
+    const user = (await supabase()?.auth.getUser())?.data.user;
+    return user ? cloudLoad(user.id) : null;
   }
-  async load(): Promise<AppData | null> { return this.notReady(); }
-  async save(): Promise<void> { this.notReady(); }
-  async clear(): Promise<void> { this.notReady(); }
-  async acquireScorerLock(): Promise<boolean> { return this.notReady(); }
-  async releaseScorerLock(): Promise<void> { this.notReady(); }
-  async importGuestData(): Promise<void> { this.notReady(); }
+  async save(data: AppData): Promise<void> {
+    const { cloudSave } = await import("./cloud");
+    const { supabase } = await import("./supabase");
+    const user = (await supabase()?.auth.getUser())?.data.user;
+    if (user) await cloudSave(user.id, data);
+  }
+  async clear(): Promise<void> { /* account data is deleted per-entity via save diff */ }
+  async acquireScorerLock(matchId: string): Promise<boolean> {
+    const { claimScorer } = await import("./cloud");
+    return (await claimScorer(matchId, "Supervisor")).claimed;
+  }
+  async releaseScorerLock(matchId: string): Promise<void> {
+    const { releaseScorer } = await import("./cloud");
+    await releaseScorer(matchId);
+  }
+  async importGuestData(data: AppData): Promise<void> { await this.save(data); }
 }
 
 export const guestAdapter = new LocalGuestAdapter();

@@ -8,6 +8,7 @@ import { useStore } from "@/lib/store";
 import { plural, quotaSummary, summarise } from "@/lib/engine";
 import { BallChip, EmptyState, fadeUp, LoadingSkeleton, ScoreFlip, TeamBadge, btnGhost, btnPrimary } from "@/components/ui";
 import { ManOfMatchCard } from "@/components/motm";
+import { ShareLive } from "@/components/cloud-ui";
 import type { Match } from "@/lib/types";
 
 function MatchCentre() {
@@ -121,13 +122,14 @@ function MatchCentre() {
             ) : (
               <Link href={`/score?id=${match.id}`} className={btnGhost}><PencilLine size={17} /> Fix scorecard (undo)</Link>
             )}
+            <ShareLive matchId={match.id} />
             <button onClick={copyLink} className={btnGhost}>
               {copied ? <Check size={17} className="text-good" /> : <Link2 size={17} />}
               {copied ? "Link copied" : "Copy match link"}
             </button>
           </div>
           <p className="mt-2.5 text-[12px] text-muted">
-            Guest mode: this link only opens on this device. A public live link for everyone arrives with supervisor login (phase 2).
+            Guest mode: this link only opens on this device. Log in as supervisor for a public live link everyone can watch.
           </p>
         </div>
       </motion.section>

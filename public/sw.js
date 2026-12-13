@@ -4,12 +4,13 @@
  *   so /score?id=... opens offline), then to the cached home page.
  * - Static assets (hashed JS/CSS, icons): cache-first + background refresh.
  * - Versioned cache: old versions are deleted on activate. */
-const VERSION = "wicketline-v5";
+const VERSION = "wicketline-v6";
 const SHELL = [
   "/",
   "/create",
   "/score",
   "/match",
+  "/live",
   "/tournaments",
   "/tournament",
   "/rules",

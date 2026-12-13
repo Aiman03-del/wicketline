@@ -10,7 +10,7 @@ export function ManOfMatchCard({ match, teams, onOverride }: {
   match: Match;
   teams: Team[];
   /** store the supervisor's pick (player id), or undefined for automatic */
-  onOverride: (playerId: string | undefined) => void;
+  onOverride?: (playerId: string | undefined) => void;
 }) {
   const [changing, setChanging] = useState(false);
   const [howOpen, setHowOpen] = useState(false);
@@ -87,7 +87,7 @@ export function ManOfMatchCard({ match, teams, onOverride }: {
         </div>
       )}
 
-      {!changing ? (
+      {!onOverride ? null : !changing ? (
         <button type="button" onClick={() => setChanging(true)}
           className="mt-2 flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand">
           <Award size={16} /> Change Man of the Match
@@ -98,7 +98,7 @@ export function ManOfMatchCard({ match, teams, onOverride }: {
           <div className="grid gap-2">
             {candidates.map((c) => (
               <button key={c.playerId} type="button"
-                onClick={() => { onOverride(c.playerId === automatic.playerId ? undefined : c.playerId); setChanging(false); }}
+                onClick={() => { onOverride?.(c.playerId === automatic.playerId ? undefined : c.playerId); setChanging(false); }}
                 className={`flex min-h-12 items-center justify-between gap-3 rounded-xl border px-3.5 text-left text-sm font-bold transition active:scale-[0.99] ${
                   c.playerId === winner.playerId ? "border-accent bg-accent/10" : "border-line bg-bg"}`}>
                 <span className="min-w-0 truncate">{c.name}
@@ -109,7 +109,7 @@ export function ManOfMatchCard({ match, teams, onOverride }: {
             ))}
             {squadPlayers.filter((p) => !candidates.some((c) => c.playerId === p.id)).map((p) => (
               <button key={p.id} type="button"
-                onClick={() => { onOverride(p.id); setChanging(false); }}
+                onClick={() => { onOverride?.(p.id); setChanging(false); }}
                 className={`flex min-h-12 items-center justify-between gap-3 rounded-xl border px-3.5 text-left text-sm font-bold transition active:scale-[0.99] ${
                   p.id === winner.playerId ? "border-accent bg-accent/10" : "border-line bg-bg"}`}>
                 <span className="min-w-0 truncate">{p.name}

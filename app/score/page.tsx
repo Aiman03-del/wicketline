@@ -13,6 +13,8 @@ import type { ExtraType, Innings, Match, Team, WicketType } from "@/lib/types";
 import { uid } from "@/lib/types";
 import { BallChip, EmptyState, LoadingSkeleton, ScoreFlip, TeamBadge, btnGhost, btnPrimary } from "@/components/ui";
 import { ManOfMatchCard } from "@/components/motm";
+import { ShareLive } from "@/components/cloud-ui";
+import { claimScorer, matchAccess, releaseScorer } from "@/lib/cloud";
 
 const WICKETS: { type: WicketType; label: string }[] = [
   { type: "bowled", label: "Bowled" }, { type: "caught", label: "Caught" },
@@ -22,7 +24,7 @@ const WICKETS: { type: WicketType; label: string }[] = [
 
 function Scorer() {
   const id = useSearchParams().get("id");
-  const { data, update } = useStore();
+  const { data, update: updateRaw, mode, user } = useStore();
   const [extraMode, setExtraMode] = useState<ExtraType | null>(null);
   const [wicketOpen, setWicketOpen] = useState(false);
   const [runOutRuns, setRunOutRuns] = useState(0);
@@ -40,6 +42,24 @@ function Scorer() {
   const [newBowlerName, setNewBowlerName] = useState("");
   const [fielderId, setFielderId] = useState("");
   const overlayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [lock, setLock] = useState<{ claimed: boolean; holder: string } | null>(null);
+  const matchIdForLock = id;
+  useEffect(() => {
+    if (mode !== "cloud" || !user || !matchIdForLock) { setLock(null); return; }
+    const access = matchAccess(matchIdForLock);
+    if (access && !access.owner && access.role !== "scorer") {
+      setLock({ claimed: false, holder: "View only — you cannot change the score" }); return;
+    }
+    let alive = true;
+    const claim = () => claimScorer(matchIdForLock, user.name)
+      .then((r) => { if (alive) setLock(r); })
+      .catch(() => { if (alive) setLock({ claimed: false, holder: "Could not claim scoring — check connection" }); });
+    void claim();
+    const beat = setInterval(claim, 20000);
+    return () => { alive = false; clearInterval(beat); void releaseScorer(matchIdForLock); };
+  }, [mode, user, matchIdForLock]);
+  const readOnly = mode === "cloud" && lock !== null && !lock.claimed;
+  const update = readOnly ? () => {} : updateRaw;
   const undoneTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const match = data?.matches.find((m) => m.id === id);
@@ -96,11 +116,11 @@ function Scorer() {
     setOverlay(null);
   };
 
-  const saveMatch = (next: Match) => update((d) => {
+  const saveMatch = (next: Match) => { if (readOnly) return; update((d) => {
     const i = d.matches.findIndex((m) => m.id === next.id);
     if (i >= 0) d.matches[i] = next;
     return d;
-  });
+  }); };
 
   /** Find a player by id, or create them from a typed name (just-in-time). */
   const ensurePlayer = (team: Team, choice: NameChoice, role: string): string => {
@@ -320,10 +340,18 @@ function Scorer() {
         <Link href={`/match?id=${match.id}`} className="inline-flex items-center gap-1 text-sm font-bold text-muted">
           <ChevronLeft size={16} /> Match centre
         </Link>
-        <span className="rounded-full bg-surface2 px-2.5 py-1 text-[11px] font-bold">
-          {match.format === "short" ? "SHORT PITCH" : "LONG PITCH"} · {match.overs} OVERS
+        <span className="flex items-center gap-2">
+          <ShareLive matchId={match.id} />
+          <span className="rounded-full bg-surface2 px-2.5 py-1 text-[11px] font-bold">
+            {match.format === "short" ? "SHORT PITCH" : "LONG PITCH"} · {match.overs} OVERS
+          </span>
         </span>
       </div>
+      {readOnly && (
+        <p className="mb-3 rounded-2xl bg-live/10 p-3.5 text-sm font-bold text-live">
+          {lock?.holder}. Scoring is locked to one scorer at a time — this screen is read-only.
+        </p>
+      )}
 
       {/* Big ball announcement — every ball except a dot, gone in 0.40s */}
       <AnimatePresence>

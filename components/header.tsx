@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CircleUserRound, Home, Menu, Moon, PlusCircle, Sun, Trophy, X } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { AuthForm } from "./cloud-ui";
 
 export function Logo() {
   return (
@@ -39,7 +40,7 @@ const MORE_LINKS = [
 
 export function Header() {
   const pathname = usePathname();
-  const { mode } = useStore();
+  const { mode, user } = useStore();
   const [dark, setDark] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -90,11 +91,11 @@ export function Header() {
           <div className="ml-auto flex items-center gap-2">
             <span title="Guest mode: data stays in this browser only"
               className="rounded-full border border-[#f3e9d7]/30 px-2 py-1 text-[10px] font-bold text-[#f3e9d7]/85 sm:px-2.5 sm:text-[11px]">
-              {mode === "guest" ? <><span className="sm:hidden">Guest mode</span><span className="hidden sm:inline">Guest mode · this device only</span></> : "Cloud"}
+              {mode === "guest" ? <><span className="sm:hidden">Guest mode</span><span className="hidden sm:inline">Guest mode · this device only</span></> : "Cloud · live link on"}
             </span>
             <button onClick={() => setLoginOpen(true)} aria-label="Login"
               className="flex min-h-10 items-center gap-1.5 rounded-xl border border-[#f3e9d7]/30 px-2.5 text-sm font-bold text-[#fffaf0] transition hover:bg-white/10 sm:px-3">
-              <CircleUserRound size={18} /> <span className="hidden sm:inline">Login</span>
+              <CircleUserRound size={18} /> <span className="hidden max-w-28 truncate sm:inline">{user ? user.name : "Login"}</span>
             </button>
             <button onClick={toggleTheme} aria-label="Dark / light mode"
               className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#f3e9d7]/30 text-[#fffaf0] transition hover:bg-white/10">
@@ -147,31 +148,11 @@ export function Header() {
               className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-6 sm:rounded-3xl"
               onClick={(e) => e.stopPropagation()}>
               <div className="mb-1 flex items-start justify-between">
-                <h2 className="text-xl font-extrabold">Login is coming soon</h2>
+                <h2 className="text-xl font-extrabold">{user ? "Your account" : "Supervisor login"}</h2>
                 <button onClick={() => setLoginOpen(false)} aria-label="Close"
                   className="flex h-9 w-9 items-center justify-center rounded-full bg-surface2"><X size={18} /></button>
               </div>
-              <p className="text-sm leading-relaxed text-muted">
-                You are in <b className="text-ink">guest mode</b> — everything works, but data stays only in
-                this browser. Nobody else can see the live score.
-              </p>
-              <div className="mt-4 space-y-3 text-sm leading-relaxed">
-                <p>With <b>supervisor login (phase 2)</b>, whoever creates a tournament becomes its owner, with full control
-                  and appoints the scorer. Data goes to the cloud, everyone can follow the public live link,
-                  and records are permanent.</p>
-                <ul className="space-y-1.5 rounded-2xl bg-surface2 p-4">
-                  <li><b>Owner / Supervisor</b> — full control</li>
-                  <li><b>Appointed Scorer</b> — enters balls (one at a time)</li>
-                  <li><b>Opponent team</b> — watches live via link + login, cannot change the score</li>
-                  <li><b>Public viewer</b> — watches live with the link, no login needed</li>
-                </ul>
-                <p className="text-muted">Tournaments created as a guest can later be imported into your account
-                  after you log in — the two sets of data never merge on their own.</p>
-              </div>
-              <button onClick={() => setLoginOpen(false)}
-                className="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-brand font-bold text-white">
-                Got it, continue as guest
-              </button>
+              <AuthForm onDone={() => setLoginOpen(false)} />
             </motion.div>
           </motion.div>
         )}
