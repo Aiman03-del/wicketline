@@ -1,0 +1,64 @@
+export type Format = "long" | "short";
+export type ExtraType = "wide" | "noball" | "bye" | "legbye";
+export type WicketType =
+  | "bowled" | "caught" | "lbw" | "runout" | "stumped" | "hitwicket" | "sixout" | "retired";
+
+export interface Player { id: string; name: string; role: string }
+export interface Team { id: string; name: string; short: string; color: string; players: Player[] }
+
+/** Bowling quota: everyone may bowl `normalMax` overs; up to `exceedCount`
+ *  bowlers may go beyond that, up to `exceedMax` overs. */
+export interface Quota { normalMax: number; exceedCount: number; exceedMax: number }
+
+export interface Tournament {
+  id: string; name: string; format: Format; overs: number; playersPerSide: number;
+  quota: Quota; teamIds: string[]; venue: string; createdAt: string; demo?: boolean;
+}
+
+export interface Wicket { type: WicketType; batterId: string; fielder?: string }
+
+export interface Ball {
+  id: string;
+  strikerId: string; nonStrikerId: string; bowlerId: string;
+  batRuns: number;            // runs credited to the batter
+  extraType?: ExtraType;
+  extraRuns: number;          // penalty + bye/legbye/wide runs (not credited to batter)
+  totalRuns: number;          // runs added to team total
+  legal: boolean;             // counts toward the over
+  freeHit: boolean;           // this ball was a free hit
+  wicket?: Wicket;
+  label: string;              // e.g. "1", "4", "W", "wd", "nb+2", "6W"
+  over: number;               // 0-based over number
+}
+
+export interface Innings {
+  battingTeamId: string; bowlingTeamId: string;
+  balls: Ball[];
+  strikerId: string | null; nonStrikerId: string | null;
+  currentBowlerId: string | null; previousBowlerId: string | null;
+  /** set when a wicket falls / over ends and the scorer must pick someone */
+  awaitingBatter: "striker" | "nonStriker" | null;
+  awaitingBowler: boolean;
+  nextFreeHit: boolean;
+  completed: boolean;
+  started: boolean;
+}
+
+export type MatchStatus = "upcoming" | "live" | "completed";
+export type Stage = "league" | "semi" | "final" | "friendly";
+
+export interface Match {
+  id: string; tournamentId?: string; name: string;
+  format: Format; overs: number; playersPerSide: number; quota: Quota;
+  teamAId: string; teamBId: string; venue: string; date: string;
+  status: MatchStatus; stage: Stage;
+  battingFirstId?: string;
+  innings: Innings[];
+  result?: string; winnerId?: string;
+  demo?: boolean;
+}
+
+export interface AppData { teams: Team[]; tournaments: Tournament[]; matches: Match[] }
+
+export const uid = () =>
+  Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);

@@ -1,0 +1,379 @@
+import type { Ball, ExtraType, Format, Innings, Match, Quota, Team, WicketType } from "./types";
+import { uid } from "./types";
+
+/* ---------------- Quota ---------------- */
+
+/** Long pitch: international pattern — a bowler may bowl at most ceil(overs/5).
+ *  5→1, 8→2, 10→2, 12→3, 15→3, 20→4, 50→10. Short pitch: admin-customised. */
+export function quotaFor(format: Format, overs: number, custom?: Quota): Quota {
+  if (format === "long") {
+    const max = Math.max(1, Math.ceil(overs / 5));
+    return { normalMax: max, exceedCount: 0, exceedMax: max };
+  }
+  return custom ?? { normalMax: 2, exceedCount: 1, exceedMax: 3 };
+}
+
+export function quotaSummary(format: Format, overs: number, q: Quota): string {
+  if (format === "long") return `প্রতি bowler সর্বোচ্চ ${q.normalMax} over (আন্তর্জাতিক নিয়ম)`;
+  if (q.exceedCount === 0) return `প্রতি bowler সর্বোচ্চ ${q.normalMax} over`;
+  return `সাধারণ max ${q.normalMax} over · ${q.exceedCount} জন bowler সর্বোচ্চ ${q.exceedMax} over পর্যন্ত`;
+}
+
+/** Completed overs bowled per bowler in an innings (legal balls / 6). */
+export function oversBowled(inn: Innings): Record<string, number> {
+  const legal: Record<string, number> = {};
+  for (const b of inn.balls) if (b.legal) legal[b.bowlerId] = (legal[b.bowlerId] ?? 0) + 1;
+  const out: Record<string, number> = {};
+  for (const [id, n] of Object.entries(legal)) out[id] = Math.floor(n / 6);
+  return out;
+}
+
+export interface BowlerEligibility { ok: boolean; reason?: string; bowled: number; remaining: number }
+
+/** Can this bowler start a new over right now? Enforces quota + no consecutive overs. */
+export function bowlerEligibility(
+  inn: Innings, bowlerId: string, quota: Quota
+): BowlerEligibility {
+  const bowledMap = oversBowled(inn);
+  const bowled = bowledMap[bowlerId] ?? 0;
+  const hardMax = quota.exceedCount > 0 ? quota.exceedMax : quota.normalMax;
+  let remaining = Math.max(0, hardMax - bowled);
+  if (bowled >= quota.normalMax && quota.exceedCount > 0) {
+    // Needs one of the limited "exceed" slots. A slot is consumed by any other
+    // bowler who has already bowled beyond the normal max.
+    const othersBeyond = Object.entries(bowledMap).filter(
+      ([id, n]) => id !== bowlerId && n > quota.normalMax
+    ).length;
+    const selfBeyond = bowled > quota.normalMax;
+    if (!selfBeyond && othersBeyond >= quota.exceedCount) remaining = 0;
+  } else if (quota.exceedCount === 0) {
+    remaining = Math.max(0, quota.normalMax - bowled);
+  }
+  if (inn.previousBowlerId === bowlerId && inn.balls.length > 0)
+    return { ok: false, reason: "আগের over-ই করেছেন — পরপর 2 over করা যাবে না", bowled, remaining };
+  if (bowled >= hardMax)
+    return { ok: false, reason: `Quota শেষ (${hardMax}/${hardMax} over)`, bowled, remaining: 0 };
+  if (remaining <= 0)
+    return { ok: false, reason: `বেশি over করার slot শেষ (সাধারণ max ${quota.normalMax})`, bowled, remaining: 0 };
+  return { ok: true, bowled, remaining };
+}
+
+/* ---------------- Derived innings state ---------------- */
+
+export interface BatterCard {
+  playerId: string; runs: number; balls: number; fours: number; sixes: number;
+  out: boolean; dismissal: string; batting: boolean;
+}
+export interface BowlerCard {
+  playerId: string; legalBalls: number; overs: string; maidens: number;
+  runs: number; wickets: number; economy: number;
+}
+export interface InningsSummary {
+  runs: number; wickets: number; legalBalls: number; oversText: string;
+  extras: { wide: number; noball: number; bye: number; legbye: number; total: number };
+  crr: number; thisOver: Ball[]; fallOfWickets: { score: number; wicket: number; overText: string; batterId: string }[];
+  batting: BatterCard[]; bowling: BowlerCard[];
+}
+
+export const oversText = (legalBalls: number) =>
+  `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
+
+const WICKET_LABEL: Record<WicketType, string> = {
+  bowled: "b", caught: "c", lbw: "lbw b", runout: "run out", stumped: "st",
+  hitwicket: "hit wicket b", sixout: "6 মেরে out (short pitch)", retired: "retired out",
+};
+
+export function summarise(inn: Innings, battingTeam?: Team, bowlingTeam?: Team): InningsSummary {
+  let runs = 0, wickets = 0, legalBalls = 0;
+  const extras = { wide: 0, noball: 0, bye: 0, legbye: 0, total: 0 };
+  const bat = new Map<string, BatterCard>();
+  const bowl = new Map<string, { legal: number; runs: number; wickets: number; overRuns: Map<number, number> }>();
+  const fow: InningsSummary["fallOfWickets"] = [];
+  const name = (team: Team | undefined, id: string) =>
+    team?.players.find((p) => p.id === id)?.name ?? id;
+
+  const ensureBat = (id: string) => {
+    if (!bat.has(id))
+      bat.set(id, { playerId: id, runs: 0, balls: 0, fours: 0, sixes: 0, out: false, dismissal: "", batting: false });
+    return bat.get(id)!;
+  };
+
+  for (const b of inn.balls) {
+    runs += b.totalRuns;
+    if (b.legal) legalBalls++;
+    if (b.extraType) { extras[b.extraType] += b.extraRuns; extras.total += b.extraRuns; }
+    const card = ensureBat(b.strikerId);
+    if (b.extraType !== "wide") card.balls++;
+    card.runs += b.batRuns;
+    if (b.batRuns === 4) card.fours++;
+    if (b.batRuns === 6) card.sixes++;
+    ensureBat(b.nonStrikerId);
+
+    if (!bowl.has(b.bowlerId)) bowl.set(b.bowlerId, { legal: 0, runs: 0, wickets: 0, overRuns: new Map() });
+    const bw = bowl.get(b.bowlerId)!;
+    if (b.legal) bw.legal++;
+    const conceded = b.batRuns + (b.extraType === "wide" || b.extraType === "noball" ? b.extraRuns : 0);
+    bw.runs += conceded;
+    bw.overRuns.set(b.over, (bw.overRuns.get(b.over) ?? 0) + conceded);
+
+    if (b.wicket) {
+      wickets++;
+      const out = ensureBat(b.wicket.batterId);
+      out.out = true;
+      const bowlerName = name(bowlingTeam, b.bowlerId);
+      out.dismissal =
+        b.wicket.type === "runout" ? `run out${b.wicket.fielder ? ` (${b.wicket.fielder})` : ""}`
+        : b.wicket.type === "caught" ? `c ${b.wicket.fielder ?? "?"} b ${bowlerName}`
+        : b.wicket.type === "stumped" ? `st ${b.wicket.fielder ?? "?"} b ${bowlerName}`
+        : b.wicket.type === "sixout" ? WICKET_LABEL.sixout
+        : b.wicket.type === "retired" ? "retired out"
+        : `${WICKET_LABEL[b.wicket.type]} ${bowlerName}`;
+      if (b.wicket.type !== "runout" && b.wicket.type !== "retired" && b.wicket.type !== "sixout")
+        bw.wickets++;
+      if (b.wicket.type === "sixout") bw.wickets++;
+      fow.push({ score: runs, wicket: wickets, overText: oversText(legalBalls), batterId: b.wicket.batterId });
+    }
+  }
+  for (const id of [inn.strikerId, inn.nonStrikerId]) if (id) ensureBat(id).batting = true;
+
+  const batting = [...bat.values()];
+  const bowling: BowlerCard[] = [...bowl.entries()].map(([playerId, s]) => {
+    let maidens = 0;
+    // a maiden = a completed over (6 legal balls by this bowler) conceding 0
+    const legalPerOver = new Map<number, number>();
+    for (const b of inn.balls) if (b.bowlerId === playerId && b.legal)
+      legalPerOver.set(b.over, (legalPerOver.get(b.over) ?? 0) + 1);
+    for (const [ov, n] of legalPerOver) if (n === 6 && (s.overRuns.get(ov) ?? 0) === 0) maidens++;
+    return {
+      playerId, legalBalls: s.legal, overs: oversText(s.legal), maidens,
+      runs: s.runs, wickets: s.wickets,
+      economy: s.legal ? +(s.runs / (s.legal / 6)).toFixed(2) : 0,
+    };
+  });
+
+  const currentOver = Math.floor(legalBalls / 6);
+  const thisOver = inn.balls.filter((b) => b.over === currentOver);
+  return {
+    runs, wickets, legalBalls, oversText: oversText(legalBalls), extras,
+    crr: legalBalls ? +(runs / (legalBalls / 6)).toFixed(2) : 0,
+    thisOver, fallOfWickets: fow, batting, bowling,
+  };
+}
+
+/* ---------------- Applying a delivery ---------------- */
+
+export interface DeliveryInput {
+  /** runs off the bat (or additional runs run for wide/bye/legbye) */
+  runs: number;
+  extraType?: ExtraType;
+  wicketType?: WicketType;
+  /** who is out — defaults to striker */
+  outBatter?: "striker" | "nonStriker";
+  fielder?: string;
+}
+
+export interface DeliveryResult {
+  innings: Innings;
+  event: "four" | "six" | "wicket" | "sixout" | null;
+  error?: string;
+}
+
+export function newInnings(battingTeamId: string, bowlingTeamId: string): Innings {
+  return {
+    battingTeamId, bowlingTeamId, balls: [], strikerId: null, nonStrikerId: null,
+    currentBowlerId: null, previousBowlerId: null, awaitingBatter: null,
+    awaitingBowler: false, nextFreeHit: false, completed: false, started: false,
+  };
+}
+
+export function applyDelivery(
+  match: Pick<Match, "format" | "overs" | "playersPerSide">,
+  innIn: Innings,
+  input: DeliveryInput,
+  target?: number
+): DeliveryResult {
+  const inn: Innings = JSON.parse(JSON.stringify(innIn));
+  if (!inn.strikerId || !inn.nonStrikerId || !inn.currentBowlerId)
+    return { innings: innIn, event: null, error: "Batter ও bowler আগে বেছে নিন" };
+  if (inn.completed) return { innings: innIn, event: null, error: "Innings শেষ" };
+
+  const freeHit = inn.nextFreeHit;
+  if (freeHit && input.wicketType && input.wicketType !== "runout")
+    return { innings: innIn, event: null, error: "Free hit-এ run out ছাড়া out হয় না" };
+
+  const before = summarise(inn);
+  const over = Math.floor(before.legalBalls / 6);
+  let batRuns = 0, extraRuns = 0, legal = true, totalRuns = 0;
+  let wicketType = input.wicketType;
+  let event: DeliveryResult["event"] = null;
+
+  switch (input.extraType) {
+    case "wide":
+      legal = false; extraRuns = 1 + input.runs; totalRuns = extraRuns; break;
+    case "noball":
+      legal = false; batRuns = input.runs; extraRuns = 1; totalRuns = 1 + input.runs; break;
+    case "bye": case "legbye":
+      extraRuns = input.runs; totalRuns = input.runs; break;
+    default:
+      batRuns = input.runs; totalRuns = input.runs;
+  }
+
+  // Short pitch house rule: hitting a six off a legal ball = batter OUT, no runs.
+  const sixOut = match.format === "short" && !input.extraType && input.runs === 6 && !wicketType;
+  if (sixOut) {
+    wicketType = "sixout"; batRuns = 0; totalRuns = 0; event = "sixout";
+  } else if (wicketType) event = "wicket";
+  else if (batRuns === 4) event = "four";
+  else if (batRuns === 6) event = "six";
+
+  const outId = wicketType
+    ? (input.outBatter === "nonStriker" ? inn.nonStrikerId : inn.strikerId)
+    : undefined;
+
+  const label = sixOut ? "6W"
+    : wicketType && totalRuns === 0 ? "W"
+    : input.extraType === "wide" ? (input.runs ? `wd+${input.runs}` : "wd")
+    : input.extraType === "noball" ? (input.runs ? `nb+${input.runs}` : "nb")
+    : input.extraType === "bye" ? `${input.runs}b`
+    : input.extraType === "legbye" ? `${input.runs}lb`
+    : wicketType ? `W+${totalRuns}`
+    : String(totalRuns);
+
+  const ball: Ball = {
+    id: uid(), strikerId: inn.strikerId, nonStrikerId: inn.nonStrikerId,
+    bowlerId: inn.currentBowlerId, batRuns, extraType: input.extraType,
+    extraRuns, totalRuns, legal, freeHit,
+    wicket: wicketType ? { type: wicketType, batterId: outId!, fielder: input.fielder } : undefined,
+    label, over,
+  };
+  inn.balls.push(ball);
+
+  // Strike rotation: odd completed runs swap ends.
+  const crossed = input.extraType === "wide" ? input.runs : totalRuns - (input.extraType === "noball" ? 1 : 0);
+  if (crossed % 2 === 1) [inn.strikerId, inn.nonStrikerId] = [inn.nonStrikerId, inn.strikerId];
+
+  // Free hit next ball: long pitch only.
+  inn.nextFreeHit = match.format === "long" && input.extraType === "noball";
+
+  const after = summarise(inn);
+  const allOut = after.wickets >= match.playersPerSide - 1;
+  const oversDone = after.legalBalls >= match.overs * 6;
+  const targetReached = target !== undefined && after.runs >= target;
+
+  if (wicketType && !allOut && !oversDone && !targetReached) {
+    inn.awaitingBatter = inn.strikerId === outId ? "striker" : "nonStriker";
+    if (inn.awaitingBatter === "striker") inn.strikerId = null; else inn.nonStrikerId = null;
+  }
+
+  if (legal && after.legalBalls % 6 === 0 && !oversDone && !allOut && !targetReached) {
+    [inn.strikerId, inn.nonStrikerId] = [inn.nonStrikerId, inn.strikerId];
+    if (inn.awaitingBatter)
+      inn.awaitingBatter = inn.awaitingBatter === "striker" ? "nonStriker" : "striker";
+    inn.previousBowlerId = inn.currentBowlerId;
+    inn.currentBowlerId = null;
+    inn.awaitingBowler = true;
+  }
+
+  if (allOut || oversDone || targetReached) {
+    inn.completed = true;
+    inn.awaitingBatter = null; inn.awaitingBowler = false;
+  }
+  return { innings: inn, event };
+}
+
+/** Undo last ball by replaying the innings without it (keeps state consistent). */
+export function undoLastBall(
+  match: Pick<Match, "format" | "overs" | "playersPerSide">,
+  inn: Innings, openers: { strikerId: string; nonStrikerId: string; bowlerId: string },
+  target?: number
+): Innings {
+  const balls = inn.balls.slice(0, -1);
+  let cur = newInnings(inn.battingTeamId, inn.bowlingTeamId);
+  cur.started = true;
+  cur.strikerId = openers.strikerId; cur.nonStrikerId = openers.nonStrikerId;
+  cur.currentBowlerId = openers.bowlerId;
+  for (const b of balls) {
+    if (cur.awaitingBatter) {
+      // the batter who faced/held the other end on this ball is the incoming batter
+      const incoming = cur.awaitingBatter === "striker" ? b.strikerId : b.nonStrikerId;
+      if (cur.awaitingBatter === "striker") cur.strikerId = incoming; else cur.nonStrikerId = incoming;
+      cur.awaitingBatter = null;
+    }
+    if (cur.awaitingBowler) { cur.currentBowlerId = b.bowlerId; cur.awaitingBowler = false; }
+    const outBatter = b.wicket
+      ? (b.wicket.batterId === cur.nonStrikerId && b.wicket.batterId !== cur.strikerId ? "nonStriker" : "striker")
+      : undefined;
+    const input: DeliveryInput = {
+      runs: b.extraType === "wide" ? b.extraRuns - 1
+        : b.extraType === "bye" || b.extraType === "legbye" ? b.extraRuns
+        : b.wicket?.type === "sixout" ? 6 : b.batRuns,
+      extraType: b.extraType,
+      wicketType: b.wicket?.type === "sixout" ? undefined : b.wicket?.type,
+      outBatter, fielder: b.wicket?.fielder,
+    };
+    cur = applyDelivery(match, cur, input, target).innings;
+  }
+  // Restore the selections the scorer had already made before the undone ball.
+  const removed = inn.balls[inn.balls.length - 1];
+  if (removed && cur.awaitingBatter) {
+    const incoming = cur.awaitingBatter === "striker" ? removed.strikerId : removed.nonStrikerId;
+    if (cur.awaitingBatter === "striker") cur.strikerId = incoming; else cur.nonStrikerId = incoming;
+    cur.awaitingBatter = null;
+  }
+  if (removed && cur.awaitingBowler) {
+    cur.currentBowlerId = removed.bowlerId; cur.awaitingBowler = false;
+  }
+  return cur;
+}
+
+/* ---------------- Match result / points table ---------------- */
+
+export function matchResult(match: Match, teams: Team[]): { text: string; winnerId?: string } {
+  if (match.innings.length < 2 || !match.innings[1].completed) return { text: "" };
+  const [a, b] = match.innings;
+  const sa = summarise(a), sb = summarise(b);
+  const nameOf = (id: string) => teams.find((t) => t.id === id)?.name ?? id;
+  if (sa.runs === sb.runs) return { text: "Match tied" };
+  if (sb.runs > sa.runs) {
+    const wktsLeft = match.playersPerSide - 1 - sb.wickets;
+    const ballsLeft = match.overs * 6 - sb.legalBalls;
+    return {
+      winnerId: b.battingTeamId,
+      text: `${nameOf(b.battingTeamId)} won by ${wktsLeft} wicket${wktsLeft === 1 ? "" : "s"} (${ballsLeft} ball${ballsLeft === 1 ? "" : "s"} left)`,
+    };
+  }
+  const margin = sa.runs - sb.runs;
+  return { winnerId: a.battingTeamId, text: `${nameOf(a.battingTeamId)} won by ${margin} run${margin === 1 ? "" : "s"}` };
+}
+
+export interface TableRow {
+  teamId: string; played: number; won: number; lost: number; tied: number;
+  points: number; nrr: number; runsFor: number; oversFor: number; runsAgainst: number; oversAgainst: number;
+}
+
+export function pointsTable(matches: Match[], teamIds: string[]): TableRow[] {
+  const rows = new Map<string, TableRow>();
+  for (const id of teamIds)
+    rows.set(id, { teamId: id, played: 0, won: 0, lost: 0, tied: 0, points: 0, nrr: 0, runsFor: 0, oversFor: 0, runsAgainst: 0, oversAgainst: 0 });
+  for (const m of matches) {
+    if (m.status !== "completed" || m.stage !== "league" || m.innings.length < 2) continue;
+    const [ia, ib] = m.innings;
+    const sa = summarise(ia), sb = summarise(ib);
+    const ra = rows.get(ia.battingTeamId), rb = rows.get(ib.battingTeamId);
+    if (!ra || !rb) continue;
+    ra.played++; rb.played++;
+    // All out = deemed to have faced the full quota of overs (standard NRR rule).
+    const oversFaced = (s: ReturnType<typeof summarise>) =>
+      s.wickets >= m.playersPerSide - 1 ? m.overs : s.legalBalls / 6;
+    ra.runsFor += sa.runs; ra.oversFor += oversFaced(sa);
+    ra.runsAgainst += sb.runs; ra.oversAgainst += oversFaced(sb);
+    rb.runsFor += sb.runs; rb.oversFor += oversFaced(sb);
+    rb.runsAgainst += sa.runs; rb.oversAgainst += oversFaced(sa);
+    if (sa.runs === sb.runs) { ra.tied++; rb.tied++; ra.points++; rb.points++; }
+    else if (sa.runs > sb.runs) { ra.won++; rb.lost++; ra.points += 2; }
+    else { rb.won++; ra.lost++; rb.points += 2; }
+  }
+  for (const r of rows.values())
+    r.nrr = +(((r.oversFor ? r.runsFor / r.oversFor : 0) - (r.oversAgainst ? r.runsAgainst / r.oversAgainst : 0))).toFixed(3);
+  return [...rows.values()].sort((x, y) => y.points - x.points || y.nrr - x.nrr || y.won - x.won);
+}

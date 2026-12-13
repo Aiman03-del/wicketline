@@ -1,0 +1,253 @@
+"use client";
+import Link from "next/link";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import { Crown, PlusCircle, Swords } from "lucide-react";
+import { useStore } from "@/lib/store";
+import { pointsTable, quotaSummary } from "@/lib/engine";
+import type { Match } from "@/lib/types";
+import { uid } from "@/lib/types";
+import { EmptyState, fadeUp, inningsLine, LoadingSkeleton, MatchCard, TeamBadge, btnGhost, btnPrimary } from "@/components/ui";
+
+const TABS = [
+  ["fixtures", "Fixtures"], ["table", "Points table"], ["bracket", "Knockout"], ["teams", "Teams"],
+] as const;
+
+function BracketCard({ match, teams, label }: { match?: Match; teams: ReturnType<typeof useStore>["data"] extends infer D ? (D extends { teams: infer T } ? T : never) : never; label: string }) {
+  if (!match)
+    return (
+      <div className="rounded-2xl border border-dashed border-line bg-surface p-4 text-center text-sm text-muted">
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-wide">{label}</p>এখনো ঠিক হয়নি
+      </div>
+    );
+  const a = teams.find((t) => t.id === match.teamAId); const b = teams.find((t) => t.id === match.teamBId);
+  return (
+    <Link href={`/match?id=${match.id}`}
+      className="block rounded-2xl border border-line bg-surface p-4 transition hover:border-brand/50">
+      <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted">{label} · {match.status}</p>
+      {[a, b].map((team) => (
+        <div key={team?.id} className="flex items-center gap-2.5 py-1">
+          <TeamBadge team={team} size={28} />
+          <span className={`flex-1 truncate text-sm ${match.winnerId === team?.id ? "font-extrabold" : "font-medium"}`}>{team?.name}</span>
+          <span className="score-num text-sm font-bold">{match.status === "upcoming" ? "" : inningsLine(match, team!.id)}</span>
+        </div>
+      ))}
+      {match.result && <p className="mt-1.5 text-[13px] text-muted">{match.result}</p>}
+    </Link>
+  );
+}
+
+function TournamentDetail() {
+  const id = useSearchParams().get("id");
+  const { data, update } = useStore();
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>("fixtures");
+  if (!data) return <LoadingSkeleton />;
+  const t = data.tournaments.find((x) => x.id === id);
+  if (!t) return (
+    <div className="mx-auto max-w-5xl px-4 py-10">
+      <EmptyState title="Tournament পাওয়া যায়নি" hint="Link-টা ভুল হতে পারে, বা Guest data মুছে গেছে।"
+        action={<Link href="/tournaments" className={btnPrimary}>সব tournament দেখুন</Link>} />
+    </div>
+  );
+  const matches = data.matches.filter((m) => m.tournamentId === t.id);
+  const league = matches.filter((m) => m.stage === "league");
+  const semis = matches.filter((m) => m.stage === "semi");
+  const final = matches.find((m) => m.stage === "final");
+  const table = pointsTable(matches, t.teamIds);
+  const champion = final?.status === "completed" && final.winnerId
+    ? data.teams.find((x) => x.id === final.winnerId) : undefined;
+  const teamName = (tid: string) => data.teams.find((x) => x.id === tid);
+
+  const makeKnockout = () => {
+    update((d) => {
+      const ms = d.matches.filter((m) => m.tournamentId === t.id);
+      const top = pointsTable(ms, t.teamIds).slice(0, 4);
+      if (top.length < 4) return d;
+      const mk = (a: string, b: string, stage: Match["stage"], name: string): Match => ({
+        id: uid(), tournamentId: t.id, name, format: t.format, overs: t.overs,
+        playersPerSide: t.playersPerSide, quota: t.quota, teamAId: a, teamBId: b,
+        venue: t.venue, date: new Date().toISOString().slice(0, 10),
+        status: "upcoming", stage, innings: [],
+      });
+      if (!ms.some((m) => m.stage === "semi")) {
+        d.matches.push(mk(top[0].teamId, top[3].teamId, "semi", "Semi-final 1"));
+        d.matches.push(mk(top[1].teamId, top[2].teamId, "semi", "Semi-final 2"));
+      }
+      return d;
+    });
+  };
+  const makeFinal = () => {
+    const winners = semis.filter((s) => s.status === "completed" && s.winnerId).map((s) => s.winnerId!);
+    if (winners.length < 2) return;
+    update((d) => {
+      if (d.matches.some((m) => m.tournamentId === t.id && m.stage === "final")) return d;
+      d.matches.push({
+        id: uid(), tournamentId: t.id, name: "Final", format: t.format, overs: t.overs,
+        playersPerSide: t.playersPerSide, quota: t.quota, teamAId: winners[0], teamBId: winners[1],
+        venue: t.venue, date: new Date().toISOString().slice(0, 10),
+        status: "upcoming", stage: "final", innings: [],
+      });
+      return d;
+    });
+  };
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-8">
+      <motion.div {...fadeUp}>
+        <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-accent">
+          {t.format === "short" ? "Short pitch" : "Long pitch"} · {t.overs} overs · প্রতি দলে {t.playersPerSide} জন
+        </p>
+        <h1 className="mt-1 text-3xl font-extrabold tracking-tight md:text-4xl">{t.name}</h1>
+        <p className="mt-1.5 text-muted">{t.venue} · Bowling: {quotaSummary(t.format, t.overs, t.quota)}</p>
+        {champion && (
+          <motion.p initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+            className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-accent/15 px-4 py-2.5 font-extrabold text-accent">
+            <Crown size={20} /> Champion: {champion.name}
+          </motion.p>
+        )}
+        <div className="mt-5 flex flex-wrap gap-2.5">
+          <Link href={`/create?tab=match&tournament=${t.id}`} className={btnPrimary}>
+            <PlusCircle size={18} /> এই tournament-এ match যোগ করুন
+          </Link>
+          <Link href="/rules" className={btnGhost}>খেলার নিয়ম</Link>
+        </div>
+      </motion.div>
+
+      <div className="mt-7 flex gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1.5" role="tablist">
+        {TABS.map(([key, label]) => (
+          <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
+            className={`relative min-h-11 flex-1 whitespace-nowrap rounded-xl px-3 text-sm font-bold transition ${tab === key ? "text-white" : "text-muted hover:text-ink"}`}>
+            {tab === key && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-xl bg-brand"
+              transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+            <span className="relative">{label}</span>
+          </button>
+        ))}
+      </div>
+
+      <AnimatePresence mode="wait">
+        <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.22 }} className="py-6">
+          {tab === "fixtures" && (
+            matches.length === 0
+              ? <EmptyState title="এখনো কোনো match নেই" hint="প্রথম match যোগ করুন — fixture এখানেই দেখা যাবে।"
+                  action={<Link href={`/create?tab=match&tournament=${t.id}`} className={btnPrimary}>Match যোগ করুন</Link>} />
+              : <div className="grid gap-4 sm:grid-cols-2">
+                  {matches.map((m, i) => <MatchCard key={m.id} match={m} teams={data.teams} index={i} />)}
+                </div>
+          )}
+
+          {tab === "table" && (
+            <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+              <table className="w-full min-w-[560px] text-sm">
+                <thead>
+                  <tr className="border-b border-line text-left text-[12px] uppercase tracking-wide text-muted">
+                    <th className="px-4 py-3">#</th><th className="px-2 py-3">Team</th>
+                    <th className="px-2 py-3 text-center">P</th><th className="px-2 py-3 text-center">W</th>
+                    <th className="px-2 py-3 text-center">L</th><th className="px-2 py-3 text-center">T</th>
+                    <th className="px-2 py-3 text-center">Pts</th><th className="px-4 py-3 text-right">NRR</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {table.map((row, i) => {
+                    const team = teamName(row.teamId);
+                    return (
+                      <motion.tr key={row.teamId} layout
+                        transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                        className={`border-b border-line/60 last:border-0 ${i < 4 ? "bg-brand/[0.04]" : ""}`}>
+                        <td className="px-4 py-3 font-bold text-muted">{i + 1}</td>
+                        <td className="px-2 py-3">
+                          <span className="flex items-center gap-2.5 font-bold">
+                            <TeamBadge team={team} size={28} />{team?.name}
+                            {i < 4 && <span className="rounded bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand">QUALIFY</span>}
+                          </span>
+                        </td>
+                        <td className="score-num px-2 py-3 text-center">{row.played}</td>
+                        <td className="score-num px-2 py-3 text-center">{row.won}</td>
+                        <td className="score-num px-2 py-3 text-center">{row.lost}</td>
+                        <td className="score-num px-2 py-3 text-center">{row.tied}</td>
+                        <td className="score-num px-2 py-3 text-center font-extrabold">{row.points}</td>
+                        <td className="score-num px-4 py-3 text-right font-semibold">
+                          {row.nrr >= 0 ? "+" : ""}{row.nrr.toFixed(3)}
+                        </td>
+                      </motion.tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <p className="px-4 py-3 text-[12px] text-muted">জয় 2 point, tie 1 point। NRR-এ all out হলে পুরো over ধরা হয়।</p>
+            </div>
+          )}
+
+          {tab === "bracket" && (
+            <div>
+              <div className="grid items-center gap-4 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
+                <div className="space-y-4">
+                  <BracketCard match={semis[0]} teams={data.teams} label="Semi-final 1" />
+                  <BracketCard match={semis[1]} teams={data.teams} label="Semi-final 2" />
+                </div>
+                <Swords className="mx-auto hidden text-muted md:block" />
+                <BracketCard match={final} teams={data.teams} label="Final" />
+                <Crown className="mx-auto hidden text-accent md:block" />
+                <div className={`rounded-2xl border p-5 text-center ${champion ? "border-accent/50 bg-accent/10" : "border-dashed border-line bg-surface"}`}>
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Champion</p>
+                  {champion ? (
+                    <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+                      transition={{ type: "spring", stiffness: 260, damping: 18 }} className="mt-2">
+                      <TeamBadge team={champion} size={52} />
+                      <p className="mt-2 font-extrabold">{champion.name}</p>
+                    </motion.div>
+                  ) : <p className="mt-2 text-sm text-muted">Final শেষ হলেই জানা যাবে</p>}
+                </div>
+              </div>
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                {semis.length === 0 && league.length > 0 && (
+                  <button onClick={makeKnockout} className={btnPrimary}>
+                    Points table-এর সেরা 4 দল নিয়ে semi-final বানান
+                  </button>
+                )}
+                {semis.length > 0 && !final && (
+                  <button onClick={makeFinal} disabled={semis.filter((s) => s.status === "completed").length < 2}
+                    className={btnPrimary}>
+                    Semi-final জয়ীদের নিয়ে Final বানান
+                  </button>
+                )}
+              </div>
+              {semis.length === 0 && league.length === 0 && (
+                <EmptyState title="Knockout এখনো শুরু হয়নি" hint="আগে league match খেলুন, তারপর এখান থেকে semi-final বানানো যাবে।" />
+              )}
+            </div>
+          )}
+
+          {tab === "teams" && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {t.teamIds.map((tid) => {
+                const team = teamName(tid);
+                if (!team) return null;
+                return (
+                  <div key={tid} className="rounded-2xl border border-line bg-surface p-5">
+                    <div className="mb-3 flex items-center gap-3">
+                      <TeamBadge team={team} size={40} />
+                      <h3 className="font-extrabold">{team.name}</h3>
+                    </div>
+                    <ul className="space-y-1 text-sm">
+                      {team.players.map((p, i) => (
+                        <li key={p.id} className="flex justify-between gap-3 border-b border-line/50 py-1.5 last:border-0">
+                          <span>{i + 1}. {p.name}</span><span className="text-muted">{p.role}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+export default function TournamentPage() {
+  return <Suspense fallback={<LoadingSkeleton />}><TournamentDetail /></Suspense>;
+}

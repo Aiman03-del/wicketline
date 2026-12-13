@@ -1,0 +1,130 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { CircleUserRound, Home, Moon, PlusCircle, Sun, Trophy, X } from "lucide-react";
+import { useStore } from "@/lib/store";
+
+export function Logo() {
+  return (
+    <span className="flex items-center gap-2.5">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden>
+        <g stroke="#d4af5f" strokeWidth="2.8" strokeLinecap="round">
+          <line x1="11" y1="10" x2="11" y2="22" /><line x1="16" y1="10" x2="16" y2="22" />
+          <line x1="21" y1="10" x2="21" y2="22" />
+        </g>
+        <g stroke="#fffaf0" strokeWidth="2.4" strokeLinecap="round">
+          <line x1="11" y1="8.5" x2="16" y2="8.5" /><line x1="16" y1="8.5" x2="21" y2="8.5" />
+        </g>
+        <line x1="6" y1="25.5" x2="26" y2="25.5" stroke="#b08d3c" strokeWidth="2.4" strokeLinecap="round" />
+      </svg>
+      <span className="text-[19px] font-extrabold tracking-tight text-[#fffaf0]">Wicket<span className="text-[#d4af5f]">line</span></span>
+    </span>
+  );
+}
+
+const NAV = [
+  { href: "/", label: "Home", icon: Home },
+  { href: "/tournaments", label: "Tournaments", icon: Trophy },
+  { href: "/create", label: "নতুন খেলা", icon: PlusCircle },
+];
+
+export function Header() {
+  const pathname = usePathname();
+  const { mode } = useStore();
+  const [dark, setDark] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  useEffect(() => { setDark(document.documentElement.classList.contains("dark")); }, []);
+  const toggleTheme = () => {
+    const next = !dark; setDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    try { localStorage.setItem("wicketline:theme", next ? "dark" : "light"); } catch { /* noop */ }
+  };
+
+  return (
+    <>
+      <header className="sticky top-0 z-40 bg-[#5b1220] shadow-[0_2px_12px_rgba(91,18,32,0.35)] dark:bg-[#3d0c16]">
+        <div className="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4">
+          <Link href="/" aria-label="Wicketline home"><Logo /></Link>
+          <nav className="ml-6 hidden gap-1 md:flex">
+            {NAV.map(({ href, label }) => (
+              <Link key={href} href={href}
+                className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${pathname === href ? "bg-white/10 text-[#d4af5f]" : "text-[#f3e9d7]/75 hover:text-[#fffaf0]"}`}>
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <span title="Guest mode: data শুধু এই browser-এ থাকে"
+              className="hidden rounded-full border border-[#f3e9d7]/30 px-2.5 py-1 text-[11px] font-bold text-[#f3e9d7]/85 sm:block">
+              {mode === "guest" ? "Guest mode · এই device-এই" : "Cloud"}
+            </span>
+            <button onClick={() => setLoginOpen(true)}
+              className="flex min-h-10 items-center gap-1.5 rounded-xl border border-[#f3e9d7]/30 px-3 text-sm font-bold text-[#fffaf0] transition hover:bg-white/10">
+              <CircleUserRound size={18} /> Login
+            </button>
+            <button onClick={toggleTheme} aria-label="Dark / light mode"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#f3e9d7]/30 text-[#fffaf0] transition hover:bg-white/10">
+              {dark ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile bottom nav — one-thumb reachable */}
+      <nav className="fixed inset-x-0 bottom-0 z-40 bg-[#5b1220] shadow-[0_-2px_12px_rgba(91,18,32,0.35)] dark:bg-[#3d0c16] md:hidden"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+        <div className="grid grid-cols-3">
+          {NAV.map(({ href, label, icon: Icon }) => (
+            <Link key={href} href={href}
+              className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-bold ${pathname === href ? "text-[#d4af5f]" : "text-[#f3e9d7]/70"}`}>
+              <Icon size={21} />{label}
+            </Link>
+          ))}
+        </div>
+      </nav>
+
+      <AnimatePresence>
+        {loginOpen && (
+          <motion.div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            onClick={() => setLoginOpen(false)}>
+            <motion.div role="dialog" aria-label="Login সম্পর্কে"
+              initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 320, damping: 30 }}
+              className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-6 sm:rounded-3xl"
+              onClick={(e) => e.stopPropagation()}>
+              <div className="mb-1 flex items-start justify-between">
+                <h2 className="text-xl font-extrabold">Login শীঘ্রই আসছে</h2>
+                <button onClick={() => setLoginOpen(false)} aria-label="বন্ধ করুন"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-surface2"><X size={18} /></button>
+              </div>
+              <p className="text-sm leading-relaxed text-muted">
+                এখন আপনি <b className="text-ink">Guest mode</b>-এ আছেন — সবকিছু চলবে, কিন্তু data থাকবে শুধু
+                এই browser-এ। অন্য কেউ live score দেখতে পারবে না।
+              </p>
+              <div className="mt-4 space-y-3 text-sm leading-relaxed">
+                <p><b>Supervisor login (phase 2)</b> এলে tournament যিনি বানাবেন তিনি হবেন owner — পূর্ণ control
+                  তাঁর হাতে, scorer তিনিই ঠিক করে দেবেন। Data যাবে cloud-এ, public live link-এ সবাই score দেখতে
+                  পারবে, record থাকবে স্থায়ীভাবে।</p>
+                <ul className="space-y-1.5 rounded-2xl bg-surface2 p-4">
+                  <li><b>Owner / Supervisor</b> — সব control</li>
+                  <li><b>Appointed Scorer</b> — ball entry দেবেন (এক সময়ে একজনই)</li>
+                  <li><b>Opponent team</b> — link + login দিয়ে live দেখবেন, score বদলাতে পারবেন না</li>
+                  <li><b>Public viewer</b> — link থাকলেই live দেখা যাবে, login লাগবে না</li>
+                </ul>
+                <p className="text-muted">Guest অবস্থায় বানানো tournament পরে login করলে আলাদাভাবে
+                  account-এ import করার option দেওয়া হবে — দুই data কখনো নিজে নিজে মিশবে না।</p>
+              </div>
+              <button onClick={() => setLoginOpen(false)}
+                className="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-brand font-bold text-white">
+                বুঝেছি, Guest হিসেবেই চালাই
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}

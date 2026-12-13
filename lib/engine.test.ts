@@ -1,0 +1,151 @@
+import { describe, expect, it } from "vitest";
+import { applyDelivery, bowlerEligibility, newInnings, quotaFor, summarise, undoLastBall } from "./engine";
+import type { Format, Innings, Quota } from "./types";
+
+const LONG = { format: "long" as Format, overs: 20, playersPerSide: 11 };
+const SHORT8 = { format: "short" as Format, overs: 8, playersPerSide: 8 };
+
+function start(): Innings {
+  const inn = newInnings("A", "B");
+  inn.started = true; inn.strikerId = "a1"; inn.nonStrikerId = "a2"; inn.currentBowlerId = "b1";
+  return inn;
+}
+/** bowl n dot balls, rotating bowlers b1..b6 at over ends */
+function dots(match: typeof LONG, inn: Innings, n: number): Innings {
+  let cur = inn; let bowlerSeq = 1;
+  for (let i = 0; i < n; i++) {
+    if (cur.awaitingBowler) {
+      bowlerSeq = (bowlerSeq % 6) + 1;
+      cur = { ...cur, currentBowlerId: `b${bowlerSeq}`, awaitingBowler: false };
+    }
+    cur = applyDelivery(match, cur, { runs: 0 }).innings;
+  }
+  return cur;
+}
+
+describe("long-pitch quota pattern", () => {
+  it.each([[5, 1], [8, 2], [10, 2], [12, 3], [15, 3], [20, 4], [50, 10]])(
+    "%i overs → max %i per bowler", (overs, max) => {
+      expect(quotaFor("long", overs).normalMax).toBe(max);
+    });
+});
+
+describe("short-pitch custom quota", () => {
+  const q8: Quota = { normalMax: 2, exceedCount: 1, exceedMax: 3 };   // 8 ov: one 3, rest 2
+  const q10: Quota = { normalMax: 2, exceedCount: 2, exceedMax: 3 };  // 10 ov: two 3s
+  const q12: Quota = { normalMax: 3, exceedCount: 1, exceedMax: 4 };  // 12 ov: one 4
+
+  function innWith(overs: Record<string, number>, prev = "b9"): Innings {
+    const inn = start();
+    inn.previousBowlerId = prev; inn.currentBowlerId = null; inn.awaitingBowler = true;
+    let over = 0;
+    for (const [bowler, n] of Object.entries(overs))
+      for (let o = 0; o < n; o++, over++)
+        for (let b = 0; b < 6; b++)
+          inn.balls.push({
+            id: `${bowler}-${over}-${b}`, strikerId: "a1", nonStrikerId: "a2", bowlerId: bowler,
+            batRuns: 0, extraRuns: 0, totalRuns: 0, legal: true, freeHit: false, label: "0", over,
+          });
+    return inn;
+  }
+
+  it("8 overs: one bowler may bowl a 3rd, then others are capped at 2", () => {
+    const inn = innWith({ b1: 2, b2: 2, b3: 2 });
+    expect(bowlerEligibility(inn, "b1", q8).ok).toBe(true); // takes the exceed slot
+    const inn2 = innWith({ b1: 3, b2: 2, b3: 2 });
+    expect(bowlerEligibility(inn2, "b2", q8).ok).toBe(false); // slot used by b1
+    expect(bowlerEligibility(inn2, "b1", q8).ok).toBe(false); // hard max 3 reached
+    expect(bowlerEligibility(inn2, "b4", q8).ok).toBe(true);
+  });
+
+  it("10 overs: two bowlers may bowl 3 each", () => {
+    const inn = innWith({ b1: 3, b2: 2, b3: 2 });
+    expect(bowlerEligibility(inn, "b2", q10).ok).toBe(true);
+    const inn2 = innWith({ b1: 3, b2: 3, b3: 2 });
+    expect(bowlerEligibility(inn2, "b3", q10).ok).toBe(false);
+  });
+
+  it("12 overs: normal max 3, one bowler up to 4", () => {
+    const inn = innWith({ b1: 3, b2: 3, b3: 3 });
+    expect(bowlerEligibility(inn, "b1", q12).ok).toBe(true);
+    const inn2 = innWith({ b1: 4, b2: 3, b3: 3 });
+    expect(bowlerEligibility(inn2, "b2", q12).ok).toBe(false);
+  });
+
+  it("blocks consecutive overs", () => {
+    const inn = innWith({ b1: 1 }, "b1");
+    const e = bowlerEligibility(inn, "b1", q8);
+    expect(e.ok).toBe(false); expect(e.reason).toContain("পরপর");
+  });
+});
+
+describe("delivery rules", () => {
+  it("wide and no-ball are not legal balls", () => {
+    let inn = start();
+    inn = applyDelivery(LONG, inn, { runs: 0, extraType: "wide" }).innings;
+    inn = applyDelivery(LONG, inn, { runs: 2, extraType: "noball" }).innings;
+    const s = summarise(inn);
+    expect(s.legalBalls).toBe(0); expect(s.runs).toBe(4); expect(s.oversText).toBe("0.0");
+  });
+
+  it("long pitch: free hit after no-ball, only run out possible", () => {
+    let inn = start();
+    inn = applyDelivery(LONG, inn, { runs: 0, extraType: "noball" }).innings;
+    expect(inn.nextFreeHit).toBe(true);
+    const blocked = applyDelivery(LONG, inn, { runs: 0, wicketType: "bowled" });
+    expect(blocked.error).toBeTruthy();
+    inn = applyDelivery(LONG, inn, { runs: 1 }).innings;
+    expect(inn.nextFreeHit).toBe(false);
+  });
+
+  it("short pitch: NO free hit after no-ball", () => {
+    let inn = start();
+    inn = applyDelivery(SHORT8, inn, { runs: 0, extraType: "noball" }).innings;
+    expect(inn.nextFreeHit).toBe(false);
+  });
+
+  it("short pitch: hitting a six = batter out, no runs, legal ball", () => {
+    const r = applyDelivery(SHORT8, start(), { runs: 6 });
+    const s = summarise(r.innings);
+    expect(r.event).toBe("sixout");
+    expect(s.runs).toBe(0); expect(s.wickets).toBe(1); expect(s.legalBalls).toBe(1);
+    expect(r.innings.awaitingBatter).toBe("striker");
+  });
+
+  it("long pitch: six is six runs", () => {
+    const r = applyDelivery(LONG, start(), { runs: 6 });
+    expect(summarise(r.innings).runs).toBe(6);
+    expect(summarise(r.innings).wickets).toBe(0);
+  });
+
+  it("strike rotates on odd runs and at over end", () => {
+    let inn = start();
+    inn = applyDelivery(LONG, inn, { runs: 1 }).innings;
+    expect(inn.strikerId).toBe("a2");
+    inn = dots(LONG, inn, 5); // finish over (a2 facing, dots)
+    expect(inn.awaitingBowler).toBe(true);
+    expect(inn.strikerId).toBe("a1"); // ends swapped
+    expect(inn.previousBowlerId).toBe("b1");
+  });
+
+  it("bye/legbye: legal, extras, batter not credited", () => {
+    let inn = start();
+    inn = applyDelivery(LONG, inn, { runs: 2, extraType: "legbye" }).innings;
+    const s = summarise(inn);
+    expect(s.runs).toBe(2); expect(s.legalBalls).toBe(1);
+    expect(s.batting.find((b) => b.playerId === "a1")!.runs).toBe(0);
+    expect(s.extras.legbye).toBe(2);
+  });
+
+  it("undo restores previous state", () => {
+    let inn = start();
+    inn = applyDelivery(LONG, inn, { runs: 4 }).innings;
+    inn = applyDelivery(LONG, inn, { runs: 0, wicketType: "bowled" }).innings;
+    inn = { ...inn, strikerId: "a3", awaitingBatter: null };
+    inn = applyDelivery(LONG, inn, { runs: 1 }).innings;
+    const undone = undoLastBall(LONG, inn, { strikerId: "a1", nonStrikerId: "a2", bowlerId: "b1" });
+    const s = summarise(undone);
+    expect(s.runs).toBe(4); expect(s.wickets).toBe(1); expect(s.legalBalls).toBe(2);
+    expect(undone.strikerId).toBe("a3");
+  });
+});
