@@ -3,7 +3,7 @@ export type ExtraType = "wide" | "noball" | "bye" | "legbye";
 export type WicketType =
   | "bowled" | "caught" | "lbw" | "runout" | "stumped" | "hitwicket" | "sixout" | "retired";
 
-export interface Player { id: string; name: string; role: string }
+export interface Player { id: string; name: string; role: string; /** squad extra beyond the playing side */ extra?: boolean }
 export interface Team { id: string; name: string; short: string; color: string; players: Player[] }
 
 /** Bowling quota: everyone may bowl `normalMax` overs; up to `exceedCount`

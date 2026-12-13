@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Link2, PencilLine, Play } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { quotaSummary, summarise } from "@/lib/engine";
+import { plural, quotaSummary, summarise } from "@/lib/engine";
 import { BallChip, EmptyState, fadeUp, LoadingSkeleton, ScoreFlip, TeamBadge, btnGhost, btnPrimary } from "@/components/ui";
 import { ManOfMatchCard } from "@/components/motm";
 import type { Match } from "@/lib/types";
@@ -30,11 +30,16 @@ function MatchCentre() {
   const cur = curInn ? summarise(curInn) : null;
   const target = match.innings.length === 2 ? summarise(match.innings[0]).runs + 1 : undefined;
   const shownInn = match.innings[Math.min(innTab, match.innings.length - 1)];
-  const shown = shownInn ? summarise(shownInn) : null;
   const batTeam = shownInn ? data.teams.find((t) => t.id === shownInn.battingTeamId) : undefined;
   const bowlTeam = shownInn ? data.teams.find((t) => t.id === shownInn.bowlingTeamId) : undefined;
+  // Pass both teams so dismissal text resolves bowler/fielder NAMES.
+  const shown = shownInn ? summarise(shownInn, batTeam, bowlTeam) : null;
   const playerName = (pid: string) =>
-    [...(batTeam?.players ?? []), ...(bowlTeam?.players ?? [])].find((p) => p.id === pid)?.name ?? pid;
+    [...(batTeam?.players ?? []), ...(bowlTeam?.players ?? [])].find((p) => p.id === pid)?.name ?? "Unknown player";
+  const firstInningsDone = match.innings.length === 1 && match.innings[0].completed;
+  const firstSummary = firstInningsDone ? summarise(match.innings[0]) : null;
+  const chasingTeam = firstInningsDone
+    ? data.teams.find((t) => t.id === match.innings[0].bowlingTeamId) : undefined;
   const rrr = target && cur && match.status === "live" && match.overs * 6 - cur.legalBalls > 0
     ? ((target - cur.runs) / ((match.overs * 6 - cur.legalBalls) / 6)).toFixed(2) : null;
 
@@ -53,7 +58,7 @@ function MatchCentre() {
       <motion.div {...fadeUp}>
         <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-accent">
           {tournament ? <Link href={`/tournament?id=${tournament.id}`} className="hover:underline">{tournament.name}</Link> : "Friendly match"}
-          {" · "}{match.format === "short" ? "Short pitch" : "Long pitch"} · {match.overs} overs
+          {" · "}{match.format === "short" ? "Short pitch" : "Long pitch"} · {plural(match.overs, "over")}
         </p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight">{teamA?.name} vs {teamB?.name}</h1>
         <p className="mt-1 text-muted">
@@ -86,7 +91,7 @@ function MatchCentre() {
               </div>
               <p className="text-right">
                 <ScoreFlip value={s ? `${s.runs}/${s.wickets}` : "—"} className="text-3xl font-extrabold md:text-4xl" />
-                {s && <span className="score-num block text-sm font-semibold text-muted">({s.oversText} overs)</span>}
+                {s && <span className="score-num block text-sm font-semibold text-muted">({s.oversText} {s.legalBalls === 6 ? "over" : "overs"})</span>}
               </p>
             </div>
           );
@@ -94,13 +99,15 @@ function MatchCentre() {
         <div className="mt-3 border-t border-line pt-4">
           <p className={`text-[15px] font-bold ${match.status === "live" ? "text-live" : ""}`}>
             {match.status === "completed" ? match.result
-              : match.status === "live" && cur
-                ? target
-                  ? `Target ${target} · Need ${Math.max(0, target - cur.runs)} runs off ${match.overs * 6 - cur.legalBalls} ball${rrr ? ` · RRR ${rrr}` : ""}`
-                  : "First innings in progress"
-                : "The match has not started yet — the live score will appear here once scoring begins."}
+              : firstInningsDone && firstSummary
+                ? `Innings complete · Target ${firstSummary.runs + 1} — ${chasingTeam?.name} needs ${plural(firstSummary.runs + 1, "run")} off ${plural(match.overs, "over")} to win`
+                : match.status === "live" && cur
+                  ? target
+                    ? `Target ${target} · Need ${plural(Math.max(0, target - cur.runs), "run")} off ${plural(match.overs * 6 - cur.legalBalls, "ball")}${rrr ? ` · RRR ${rrr}` : ""}`
+                    : "First innings in progress"
+                  : "The match has not started yet — the live score will appear here once scoring begins."}
           </p>
-          {match.status === "live" && cur && cur.thisOver.length > 0 && (
+          {match.status === "live" && !firstInningsDone && cur && cur.thisOver.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
               <span className="mr-1 text-[12px] font-bold uppercase tracking-wide text-muted">This over</span>
               {cur.thisOver.map((b) => <BallChip key={b.id} label={b.label} freeHit={b.freeHit} />)}
@@ -166,7 +173,7 @@ function MatchCentre() {
                       <tr key={b.playerId} className="border-t border-line/60">
                         <td className="px-4 py-2.5">
                           <span className="font-bold">{playerName(b.playerId)}{b.batting && !b.out ? " *" : ""}</span>
-                          <span className="block text-[12px] text-muted">{b.out ? b.dismissal : b.batting ? "not out" : ""}</span>
+                          <span className="block text-[12px] text-muted">{b.out ? b.dismissal : b.atCrease ? "not out" : ""}</span>
                         </td>
                         <td className="score-num px-2 py-2.5 text-center font-extrabold">{b.runs}</td>
                         <td className="score-num px-2 py-2.5 text-center">{b.balls}</td>
@@ -179,13 +186,19 @@ function MatchCentre() {
                 </table>
                 <p className="border-t border-line px-4 py-3 text-sm text-muted">
                   Extras {shown.extras.total} (wd {shown.extras.wide}, nb {shown.extras.noball}, b {shown.extras.bye}, lb {shown.extras.legbye})
-                  {" · "}<b className="text-ink">Total {shown.runs}/{shown.wickets} ({shown.oversText} overs)</b>
+                  {" · "}<b className="text-ink">Total {shown.runs}/{shown.wickets} ({shown.oversText} {shown.legalBalls === 6 ? "over" : "overs"})</b>
                 </p>
-                {batTeam && batTeam.players.filter((p) => !shown.batting.some((b) => b.playerId === p.id)).length > 0 && (
-                  <p className="px-4 pb-3 text-[13px] text-muted">
-                    Yet to bat: {batTeam.players.filter((p) => !shown.batting.some((b) => b.playerId === p.id)).map((p) => p.name).join(", ")}
-                  </p>
-                )}
+                {batTeam && (() => {
+                  // Playing side only — squad extras are substitutes, not yet to bat.
+                  const yetToBat = batTeam.players.filter((p, i) =>
+                    !p.extra && i < match.playersPerSide &&
+                    !shown.batting.some((b) => b.playerId === p.id));
+                  return yetToBat.length > 0 ? (
+                    <p className="px-4 pb-3 text-[13px] text-muted">
+                      Yet to bat: {yetToBat.map((p) => p.name).join(", ")}
+                    </p>
+                  ) : null;
+                })()}
               </div>
 
               <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
@@ -248,7 +261,7 @@ function MatchCentre() {
                         <span className="w-14 text-[12px] font-bold text-muted">Over {ov + 1}</span>
                         {balls.map((b) => <BallChip key={b.id} label={b.label} freeHit={b.freeHit} />)}
                         <span className="ml-1 text-[12px] text-muted">
-                          {playerName(balls[0].bowlerId)} · {balls.reduce((s, b) => s + b.totalRuns, 0)} run
+                          {playerName(balls[0].bowlerId)} · {plural(balls.reduce((s, b) => s + b.totalRuns, 0), "run")}
                         </span>
                       </div>
                     );

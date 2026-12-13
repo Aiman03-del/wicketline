@@ -5,7 +5,7 @@
 :root {
   --bg: #f3e9d7; --surface: #fffaf0; --surface2: #eadfc8; --line: #ddcdaa;
   --ink: #2b1710; --muted: #7a5f52; --brand: #5b1220; --brand-ink: #fffaf0;
-  --accent: #b08d3c; --live: #c0272d; --good: #3f6212;
+  --accent: #7a5a12; --live: #c0272d; --good: #3f6212;
 }
 .dark {
   --bg: #1d0d10; --surface: #2a1418; --surface2: #3a1d22; --line: #4d2a30;

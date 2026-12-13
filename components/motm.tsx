@@ -62,7 +62,7 @@ export function ManOfMatchCard({ match, teams, onOverride }: {
           <span className="font-extrabold text-ink">Runners-up: </span>
           {runnersUp.map((c, i) => (
             <span key={c.playerId}>
-              {i > 0 && " · "}{candidates.findIndex((x) => x.playerId === c.playerId) + 1}. {c.name} ({c.points} pts)
+              {i > 0 && " · "}{candidates.findIndex((x) => x.playerId === c.playerId) + 1}. {c.name} ({c.teamName}, {c.points} pts)
             </span>
           ))}
         </p>

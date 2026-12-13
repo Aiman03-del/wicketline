@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   applyDelivery, bowlerEligibility, clampOvers, MAX_OVERS, newInnings, overPresets,
-  ballOverlay, parseCustomOvers, patternOptions, quotaFor, quotaFromPattern, squadNames,
-  summarise, tossBattingFirst, undoLastBall,
+  ballOverlay, knockoutPlan, parseCustomOvers, patternOptions, plural, qualifyingSpots,
+  quotaFor, quotaFromPattern, quotaSummary, showQualifyBadge, squadNames,
+  summarise, tossBattingFirst, undoLastBall, validateQuota,
 } from "./engine";
-import type { Format, Innings, Quota } from "./types";
+import type { Format, Innings, Quota, Team } from "./types";
 
 const LONG = { format: "long" as Format, overs: 20, playersPerSide: 11 };
 const SHORT8 = { format: "short" as Format, overs: 8, playersPerSide: 8 };
@@ -481,5 +482,82 @@ describe("ball overlay announcements", () => {
     expect(ballOverlay("short", { runs: 0, wicketType: "bowled" },
       { inningsCompleted: true, resultText: "Team A won by 10 runs" })?.subtitle)
       .toBe("Team A won by 10 runs");
+  });
+});
+
+describe("QA regression fixes", () => {
+  const team = (id: string, names: string[]): Team => ({
+    id, name: id, short: id, color: "#000",
+    players: names.map((name, i) => ({ id: `${id}${i + 1}`, name, role: "Batter" })),
+  });
+
+  it("dismissal text uses bowler/fielder names, never internal ids", () => {
+    const inn = start();
+    inn.strikerId = "A1"; inn.nonStrikerId = "A2"; inn.currentBowlerId = "B1";
+    const r = applyDelivery(LONG, inn,
+      { runs: 0, wicketType: "caught", fielder: "Sakib", fielderId: "B2" });
+    const s = summarise(r.innings, team("A", ["Arif", "Babul"]), team("B", ["Rahim", "Sakib"]));
+    expect(s.batting[0].dismissal).toBe("c Sakib b Rahim");
+    // Even without teams, no raw id leaks.
+    expect(summarise(r.innings).batting[0].dismissal).not.toContain("B1");
+  });
+
+  it("only the striker is starred; both are at the crease", () => {
+    const s = summarise(start());
+    expect(s.batting.filter((b) => b.batting).map((b) => b.playerId)).toEqual(["a1"]);
+    expect(s.batting.filter((b) => b.atCrease)).toHaveLength(2);
+  });
+
+  it("this-over strip is empty at an over boundary", () => {
+    const inn = dots(LONG, start(), 6);
+    expect(summarise(inn).thisOver).toEqual([]);
+  });
+
+  it("winning wide/no-ball overlay carries the result", () => {
+    expect(ballOverlay("long", { runs: 0, extraType: "wide" },
+      { resultText: "Beta won by 4 wickets" })?.subtitle).toBe("Beta won by 4 wickets");
+    expect(ballOverlay("long", { runs: 0, extraType: "noball" },
+      { resultText: "Beta won by 4 wickets" })?.subtitle).toBe("Beta won by 4 wickets");
+  });
+
+  it("custom quota validation blocks impossible maximums", () => {
+    expect(validateQuota(8, { normalMax: 2, exceedCount: 1, exceedMax: 3 }, 9)).toBeNull();
+    expect(validateQuota(8, { normalMax: 9, exceedCount: 0, exceedMax: 9 }, 9))
+      .toContain("more than the match length");
+    expect(validateQuota(8, { normalMax: 2, exceedCount: 1, exceedMax: 9 }, 9))
+      .toContain("more than the match length");
+    expect(validateQuota(8, { normalMax: 2, exceedCount: 1, exceedMax: 2 }, 9))
+      .toContain("more than the normal max");
+    expect(validateQuota(8, { normalMax: 5, exceedCount: 0, exceedMax: 5 }, 9))
+      .toContain("no two overs in a row");
+    expect(validateQuota(20, { normalMax: 1, exceedCount: 0, exceedMax: 1 }, 5))
+      .toContain("only cover 5 overs");
+    expect(validateQuota(8, { normalMax: 2, exceedCount: 10, exceedMax: 3 }, 9))
+      .toContain("players a side");
+  });
+
+  it("knockout plan: 2 teams direct final, 3 teams bye + semi, 4+ semis", () => {
+    expect(knockoutPlan(["a", "b"])).toEqual({ semis: [], directFinal: ["a", "b"] });
+    expect(knockoutPlan(["a", "b", "c"]))
+      .toEqual({ semis: [["b", "c"]], byeTeamId: "a" });
+    expect(knockoutPlan(["a", "b", "c", "d", "e"]).semis)
+      .toEqual([["a", "d"], ["b", "c"]]);
+    expect(knockoutPlan(["a"]).semis).toEqual([]);
+  });
+
+  it("QUALIFY badge only after matches and only when it separates teams", () => {
+    expect(showQualifyBadge(0, 6, false)).toBe(false);
+    expect(showQualifyBadge(0, 4, true)).toBe(false); // everyone qualifies
+    expect(showQualifyBadge(3, 6, true)).toBe(true);
+    expect(showQualifyBadge(4, 6, true)).toBe(false);
+    expect(qualifyingSpots(3)).toBe(3);
+  });
+
+  it("grammar: singular over/bowler in summaries", () => {
+    expect(plural(1, "over")).toBe("1 over");
+    expect(plural(12, "ball")).toBe("12 balls");
+    expect(quotaSummary("short", 8, { normalMax: 2, exceedCount: 1, exceedMax: 3 }))
+      .toContain("1 bowler may bowl up to 3 overs");
+    expect(patternOptions(2)[0].description).toContain("up to 1 over");
   });
 });

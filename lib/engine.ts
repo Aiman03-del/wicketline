@@ -8,6 +8,9 @@ export const MAX_OVERS: Record<Format, number> = { short: 20, long: 50 };
 
 export const formatLabel = (format: Format) => (format === "short" ? "Short pitch" : "Long pitch");
 
+/** "1 over" / "2 overs" — correct singular/plural everywhere. */
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
 /** Preset match lengths offered for a format — never above its cap. */
 export function overPresets(format: Format): number[] {
   return [5, 8, 10, 12, 15, 20, 50].filter((o) => o <= MAX_OVERS[format]);
@@ -52,6 +55,7 @@ export function quotaFor(format: Format, overs: number, custom?: Quota): Quota {
 /** Recommended short-pitch quota for a given match length, matching local
  *  patterns: 8ov one bowler 3/rest 2, 10ov two 3s, 12ov one 4/rest 3. */
 export function suggestedShortQuota(overs: number): Quota {
+  if (overs <= 2) return { normalMax: 1, exceedCount: 0, exceedMax: 1 };
   if (overs <= 6) return { normalMax: 1, exceedCount: 1, exceedMax: 2 };
   if (overs <= 8) return { normalMax: 2, exceedCount: 1, exceedMax: 3 };
   if (overs <= 10) return { normalMax: 2, exceedCount: 2, exceedMax: 3 };
@@ -94,9 +98,40 @@ export interface PatternOption {
 }
 
 function patternDescription(q: Quota): string {
-  if (q.exceedCount === 0) return `Every bowler up to ${q.normalMax} overs`;
+  if (q.exceedCount === 0) return `Every bowler up to ${plural(q.normalMax, "over")}`;
   const who = q.exceedCount === 1 ? "One bowler" : `${q.exceedCount} bowlers`;
-  return `${who} up to ${q.exceedMax} overs, everyone else up to ${q.normalMax}`;
+  return `${who} up to ${plural(q.exceedMax, "over")}, everyone else up to ${q.normalMax}`;
+}
+
+/** Validate an advanced/custom quota. Returns a plain-English error or null.
+ *  Caps are maximums, but they must be able to cover the match: no cap may
+ *  exceed the match length, no bowler can bowl more than half the overs
+ *  rounded up (no two overs in a row), and the whole squad's maximums
+ *  together must reach the total overs. */
+export function validateQuota(overs: number, q: Quota, playersPerSide = 11): string | null {
+  if (!Number.isInteger(q.normalMax) || q.normalMax < 1)
+    return "Normal max must be at least 1 over.";
+  if (q.normalMax > overs)
+    return `Normal max cannot be more than the match length (${plural(overs, "over")}).`;
+  if (!Number.isInteger(q.exceedCount) || q.exceedCount < 0)
+    return "Bowlers allowed to exceed cannot be negative.";
+  if (q.exceedCount > playersPerSide)
+    return `Only ${playersPerSide} players a side — at most ${playersPerSide} bowlers can exceed the normal max.`;
+  if (q.exceedCount > 0) {
+    if (q.exceedMax <= q.normalMax)
+      return "The exceed limit must be more than the normal max, or set bowlers allowed to exceed to 0.";
+    if (q.exceedMax > overs)
+      return `The exceed limit cannot be more than the match length (${plural(overs, "over")}).`;
+  }
+  const mostOneBowler = Math.ceil(overs / 2);
+  const hardMax = q.exceedCount > 0 ? q.exceedMax : q.normalMax;
+  if (hardMax > mostOneBowler)
+    return `No bowler can bowl ${plural(hardMax, "over")} in a ${overs}-over match — with no two overs in a row the most one bowler can bowl is ${mostOneBowler}.`;
+  const capacity = q.exceedCount * q.exceedMax +
+    Math.max(0, playersPerSide - q.exceedCount) * q.normalMax;
+  if (capacity < overs)
+    return `These maximums only cover ${plural(capacity, "over")} with ${playersPerSide} players — increase a maximum so ${plural(overs, "over")} can be bowled.`;
+  return null;
 }
 
 /** Ready-made bowling patterns for a short-pitch match of `overs` overs.
@@ -136,9 +171,9 @@ export function patternOptions(overs: number): PatternOption[] {
 }
 
 export function quotaSummary(format: Format, overs: number, q: Quota): string {
-  if (format === "long") return `Max ${q.normalMax} overs per bowler (international rules)`;
-  if (q.exceedCount === 0) return `Max ${q.normalMax} overs per bowler`;
-  return `Normal max ${q.normalMax} overs · ${q.exceedCount} bowlers may bowl up to ${q.exceedMax} overs`;
+  if (format === "long") return `Max ${plural(q.normalMax, "over")} per bowler (international rules)`;
+  if (q.exceedCount === 0) return `Max ${plural(q.normalMax, "over")} per bowler`;
+  return `Normal max ${plural(q.normalMax, "over")} · ${plural(q.exceedCount, "bowler")} may bowl up to ${plural(q.exceedMax, "over")}`;
 }
 
 /** Completed overs bowled per bowler in an innings (legal balls / 6). */
@@ -184,7 +219,7 @@ export function bowlerEligibility(
 
 export interface BatterCard {
   playerId: string; runs: number; balls: number; fours: number; sixes: number;
-  out: boolean; dismissal: string; batting: boolean;
+  out: boolean; dismissal: string; /** striker only (the * in scorecards) */ batting: boolean; atCrease: boolean;
 }
 export interface BowlerCard {
   playerId: string; legalBalls: number; overs: string; maidens: number;
@@ -212,11 +247,11 @@ export function summarise(inn: Innings, battingTeam?: Team, bowlingTeam?: Team):
   const bowl = new Map<string, { legal: number; runs: number; wickets: number; overRuns: Map<number, number> }>();
   const fow: InningsSummary["fallOfWickets"] = [];
   const name = (team: Team | undefined, id: string) =>
-    team?.players.find((p) => p.id === id)?.name ?? id;
+    team?.players.find((p) => p.id === id)?.name ?? "Unknown player";
 
   const ensureBat = (id: string) => {
     if (!bat.has(id))
-      bat.set(id, { playerId: id, runs: 0, balls: 0, fours: 0, sixes: 0, out: false, dismissal: "", batting: false });
+      bat.set(id, { playerId: id, runs: 0, balls: 0, fours: 0, sixes: 0, out: false, dismissal: "", batting: false, atCrease: false });
     return bat.get(id)!;
   };
 
@@ -256,7 +291,8 @@ export function summarise(inn: Innings, battingTeam?: Team, bowlingTeam?: Team):
       fow.push({ score: runs, wicket: wickets, overText: oversText(legalBalls), batterId: b.wicket.batterId });
     }
   }
-  for (const id of [inn.strikerId, inn.nonStrikerId]) if (id) ensureBat(id).batting = true;
+  for (const id of [inn.strikerId, inn.nonStrikerId]) if (id) ensureBat(id).atCrease = true;
+  if (inn.strikerId) ensureBat(inn.strikerId).batting = true;
 
   const batting = [...bat.values()];
   const bowling: BowlerCard[] = [...bowl.entries()].map(([playerId, s]) => {
@@ -274,7 +310,10 @@ export function summarise(inn: Innings, battingTeam?: Team, bowlingTeam?: Team):
   });
 
   const currentOver = Math.floor(legalBalls / 6);
-  const thisOver = inn.balls.filter((b) => b.over === currentOver);
+  // At an over boundary the next over has not started — never show the
+  // previous over's balls as "this over".
+  const thisOver = legalBalls > 0 && legalBalls % 6 === 0
+    ? [] : inn.balls.filter((b) => b.over === currentOver);
   return {
     runs, wickets, legalBalls, oversText: oversText(legalBalls), extras,
     crr: legalBalls ? +(runs / (legalBalls / 6)).toFixed(2) : 0,
@@ -501,6 +540,41 @@ export function pointsTable(matches: Match[], teamIds: string[]): TableRow[] {
   return [...rows.values()].sort((x, y) => y.points - x.points || y.nrr - x.nrr || y.won - x.won);
 }
 
+/* ---------------- Knockout / qualification ---------------- */
+
+export interface KnockoutPlan {
+  /** semi-final pairings by table position (team ids), may be empty */
+  semis: [string, string][];
+  /** team that goes straight to the final (3-team tournaments) */
+  byeTeamId?: string;
+  /** direct final pairing (2-team tournaments) */
+  directFinal?: [string, string];
+}
+
+/** Knockout path for any team count: 2 teams go straight to a final,
+ *  3 teams play 2nd v 3rd with 1st getting a bye to the final,
+ *  4+ teams play semi-finals 1v4 and 2v3. */
+export function knockoutPlan(rankedTeamIds: string[]): KnockoutPlan {
+  if (rankedTeamIds.length < 2) return { semis: [] };
+  if (rankedTeamIds.length === 2)
+    return { semis: [], directFinal: [rankedTeamIds[0], rankedTeamIds[1]] };
+  if (rankedTeamIds.length === 3)
+    return { semis: [[rankedTeamIds[1], rankedTeamIds[2]]], byeTeamId: rankedTeamIds[0] };
+  return { semis: [[rankedTeamIds[0], rankedTeamIds[3]], [rankedTeamIds[1], rankedTeamIds[2]]] };
+}
+
+/** How many table positions reach the knockout stage. */
+export function qualifyingSpots(teamCount: number): number {
+  if (teamCount < 2) return 0;
+  return Math.min(4, teamCount);
+}
+
+/** Show a QUALIFY badge only once matches have been played and only when
+ *  qualifying actually separates teams (not when everyone qualifies). */
+export function showQualifyBadge(index: number, teamCount: number, anyPlayed: boolean): boolean {
+  return anyPlayed && qualifyingSpots(teamCount) < teamCount && index < qualifyingSpots(teamCount);
+}
+
 /* ---------------- Creation flow helpers ---------------- */
 
 /** Fill a squad list to `playersPerSide`: names given beforehand are kept,
@@ -550,20 +624,20 @@ export function ballOverlay(
     return { kind: "wicket", title: "OUT!", subtitle: endNote ?? how };
   }
   if (input.extraType === "wide")
-    return { kind: "wide", title: "WIDE", subtitle: "Extra run · ball again" };
+    return { kind: "wide", title: "WIDE", subtitle: endNote ?? "Extra run · ball again" };
   if (input.extraType === "noball")
     return {
       kind: "noball", title: "NO BALL",
-      subtitle: format === "long"
+      subtitle: endNote ?? (format === "long"
         ? "Free hit next ball"
-        : "Extra run · ball again",
+        : "Extra run · ball again"),
     };
   if (input.extraType === "bye" || input.extraType === "legbye") {
     if (input.runs === 0) return null;
     return {
       kind: input.extraType,
       title: input.extraType === "bye" ? "BYE" : "LEG BYE",
-      subtitle: `${input.runs} run${input.runs === 1 ? "" : "s"}`,
+      subtitle: endNote ?? `${input.runs} run${input.runs === 1 ? "" : "s"}`,
     };
   }
   if (input.runs === 0) return null; // dot ball — no overlay at all

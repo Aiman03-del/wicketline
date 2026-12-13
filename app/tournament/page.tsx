@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Crown, PlusCircle, Swords } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { pointsTable, quotaSummary } from "@/lib/engine";
+import { knockoutPlan, plural, pointsTable, qualifyingSpots, quotaSummary, showQualifyBadge } from "@/lib/engine";
 import { tournamentAwardStandings } from "@/lib/awards";
 import type { Match } from "@/lib/types";
 import { uid } from "@/lib/types";
@@ -62,44 +62,49 @@ function TournamentDetail() {
     ? data.teams.find((x) => x.id === final.winnerId) : undefined;
   const teamName = (tid: string) => data.teams.find((x) => x.id === tid);
 
+  const plan = knockoutPlan(table.map((r) => r.teamId));
+  const leagueDone = league.length > 0 && league.every((m) => m.status === "completed");
+  const mkMatch = (a: string, b: string, stage: Match["stage"], name: string): Match => ({
+    id: uid(), tournamentId: t.id, name, format: t.format, overs: t.overs,
+    playersPerSide: t.playersPerSide, quota: t.quota, teamAId: a, teamBId: b,
+    venue: t.venue, date: new Date().toISOString().slice(0, 10),
+    status: "upcoming", stage, innings: [],
+  });
+  /** Works for every size: 2 teams → direct final; 3 teams → 2nd v 3rd
+   *  semi with 1st getting a bye; 4+ teams → semi-finals 1v4, 2v3. */
   const makeKnockout = () => {
     update((d) => {
       const ms = d.matches.filter((m) => m.tournamentId === t.id);
-      const top = pointsTable(ms, t.teamIds).slice(0, 4);
-      if (top.length < 4) return d;
-      const mk = (a: string, b: string, stage: Match["stage"], name: string): Match => ({
-        id: uid(), tournamentId: t.id, name, format: t.format, overs: t.overs,
-        playersPerSide: t.playersPerSide, quota: t.quota, teamAId: a, teamBId: b,
-        venue: t.venue, date: new Date().toISOString().slice(0, 10),
-        status: "upcoming", stage, innings: [],
-      });
-      if (!ms.some((m) => m.stage === "semi")) {
-        d.matches.push(mk(top[0].teamId, top[3].teamId, "semi", "Semi-final 1"));
-        d.matches.push(mk(top[1].teamId, top[2].teamId, "semi", "Semi-final 2"));
-      }
+      const p = knockoutPlan(pointsTable(ms, t.teamIds).map((r) => r.teamId));
+      if (p.directFinal && !ms.some((m) => m.stage === "final"))
+        d.matches.push(mkMatch(p.directFinal[0], p.directFinal[1], "final", "Final"));
+      if (p.semis.length > 0 && !ms.some((m) => m.stage === "semi"))
+        p.semis.forEach(([a, b], i) =>
+          d.matches.push(mkMatch(a, b, "semi",
+            p.semis.length === 1 ? "Semi-final" : `Semi-final ${i + 1}`)));
       return d;
     });
   };
   const makeFinal = () => {
     const winners = semis.filter((s) => s.status === "completed" && s.winnerId).map((s) => s.winnerId!);
-    if (winners.length < 2) return;
+    const finalists = plan.byeTeamId
+      ? (winners.length >= 1 ? [plan.byeTeamId, winners[0]] : [])
+      : winners;
+    if (finalists.length < 2) return;
     update((d) => {
       if (d.matches.some((m) => m.tournamentId === t.id && m.stage === "final")) return d;
-      d.matches.push({
-        id: uid(), tournamentId: t.id, name: "Final", format: t.format, overs: t.overs,
-        playersPerSide: t.playersPerSide, quota: t.quota, teamAId: winners[0], teamBId: winners[1],
-        venue: t.venue, date: new Date().toISOString().slice(0, 10),
-        status: "upcoming", stage: "final", innings: [],
-      });
+      d.matches.push(mkMatch(finalists[0], finalists[1], "final", "Final"));
       return d;
     });
   };
+  const canMakeFinal = !final && semis.length > 0 &&
+    semis.every((s) => s.status === "completed" && s.winnerId);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
       <motion.div {...fadeUp}>
         <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-accent">
-          {t.format === "short" ? "Short pitch" : "Long pitch"} · {t.overs} overs · {t.playersPerSide} players a side
+          {t.format === "short" ? "Short pitch" : "Long pitch"} · {plural(t.overs, "over")} · {t.playersPerSide} players a side
         </p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight md:text-4xl">{t.name}</h1>
         <p className="mt-1.5 text-muted">{t.venue} · Bowling: {quotaSummary(t.format, t.overs, t.quota)}</p>
@@ -141,14 +146,14 @@ function TournamentDetail() {
           )}
 
           {tab === "table" && (
-            <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
-              <table className="w-full min-w-[560px] text-sm">
+            <div className="rounded-2xl border border-line bg-surface">
+              <table className="w-full text-[12px] sm:text-sm">
                 <thead>
                   <tr className="border-b border-line text-left text-[12px] uppercase tracking-wide text-muted">
-                    <th className="px-4 py-3">#</th><th className="px-2 py-3">Team</th>
-                    <th className="px-2 py-3 text-center">P</th><th className="px-2 py-3 text-center">W</th>
-                    <th className="px-2 py-3 text-center">L</th><th className="px-2 py-3 text-center">T</th>
-                    <th className="px-2 py-3 text-center">Pts</th><th className="px-4 py-3 text-right">NRR</th>
+                    <th className="px-2 py-3 sm:px-4">#</th><th className="px-1 py-3">Team</th>
+                    <th className="px-1 py-3 text-center">P</th><th className="px-1 py-3 text-center">W</th>
+                    <th className="px-1 py-3 text-center">L</th><th className="px-1 py-3 text-center">T</th>
+                    <th className="px-1 py-3 text-center">Pts</th><th className="px-2 py-3 text-right sm:px-4">NRR</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -157,20 +162,24 @@ function TournamentDetail() {
                     return (
                       <motion.tr key={row.teamId} layout
                         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                        className={`border-b border-line/60 last:border-0 ${i < 4 ? "bg-brand/[0.04]" : ""}`}>
-                        <td className="px-4 py-3 font-bold text-muted">{i + 1}</td>
-                        <td className="px-2 py-3">
-                          <span className="flex items-center gap-2.5 font-bold">
-                            <TeamBadge team={team} size={28} />{team?.name}
-                            {i < 4 && <span className="rounded bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand">QUALIFY</span>}
+                        className={`border-b border-line/60 last:border-0 ${showQualifyBadge(i, t.teamIds.length, table.some((r) => r.played > 0)) ? "bg-brand/[0.04]" : ""}`}>
+                        <td className="px-2 py-3 font-bold text-muted sm:px-4">{i + 1}</td>
+                        <td className="px-1 py-3">
+                          <span className="flex items-center gap-1.5 font-bold">
+                            <TeamBadge team={team} size={24} />
+                            <span className="min-w-0">
+                              <span className="block truncate">{team?.name}</span>
+                              {showQualifyBadge(i, t.teamIds.length, table.some((r) => r.played > 0)) &&
+                                <span className="rounded bg-brand/10 px-1 py-0.5 text-[9px] font-bold text-brand">QUALIFY</span>}
+                            </span>
                           </span>
                         </td>
-                        <td className="score-num px-2 py-3 text-center">{row.played}</td>
-                        <td className="score-num px-2 py-3 text-center">{row.won}</td>
-                        <td className="score-num px-2 py-3 text-center">{row.lost}</td>
-                        <td className="score-num px-2 py-3 text-center">{row.tied}</td>
-                        <td className="score-num px-2 py-3 text-center font-extrabold">{row.points}</td>
-                        <td className="score-num px-4 py-3 text-right font-semibold">
+                        <td className="score-num px-1 py-3 text-center">{row.played}</td>
+                        <td className="score-num px-1 py-3 text-center">{row.won}</td>
+                        <td className="score-num px-1 py-3 text-center">{row.lost}</td>
+                        <td className="score-num px-1 py-3 text-center">{row.tied}</td>
+                        <td className="score-num px-1 py-3 text-center font-extrabold">{row.points}</td>
+                        <td className="score-num px-2 py-3 text-right font-semibold sm:px-4">
                           {row.nrr >= 0 ? "+" : ""}{row.nrr.toFixed(3)}
                         </td>
                       </motion.tr>
@@ -178,7 +187,13 @@ function TournamentDetail() {
                   })}
                 </tbody>
               </table>
-              <p className="px-4 py-3 text-[12px] text-muted">Win = 2 points, tie = 1 point. For NRR, an all-out innings counts as the full overs.</p>
+              <p className="px-4 py-3 text-[12px] text-muted">
+                Win = 2 points, tie = 1 point. For NRR, an all-out innings counts as the full overs.{" "}
+                {t.teamIds.length <= 2 ? "Both teams go straight to the final."
+                  : t.teamIds.length === 3 ? "1st place goes straight to the final; 2nd plays 3rd in the semi-final."
+                  : t.teamIds.length === 4 ? "All 4 teams reach the semi-finals (1st v 4th, 2nd v 3rd)."
+                  : `Top ${qualifyingSpots(t.teamIds.length)} teams reach the semi-finals.`}
+              </p>
             </div>
           )}
 
@@ -186,9 +201,9 @@ function TournamentDetail() {
             awardRows.length === 0
               ? <EmptyState title="No award points yet"
                   hint="Player of the Tournament points add up from every completed match — finish a match to start the standings." />
-              : <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+              : <div className="rounded-2xl border border-line bg-surface">
                   <h2 className="border-b border-line px-4 py-3 font-extrabold">Player of the Tournament</h2>
-                  <table className="w-full min-w-[520px] text-sm">
+                  <table className="w-full text-[12px] sm:text-sm">
                     <thead>
                       <tr className="border-b border-line text-left text-[12px] uppercase tracking-wide text-muted">
                         <th className="px-4 py-3">#</th><th className="px-2 py-3">Player</th>
@@ -202,7 +217,7 @@ function TournamentDetail() {
                     <tbody>
                       {awardRows.map((row, i) => (
                         <tr key={row.playerId} className={`border-b border-line/60 last:border-0 ${i === 0 ? "bg-accent/10" : ""}`}>
-                          <td className="px-4 py-3 font-bold text-muted">{i + 1}</td>
+                          <td className="px-2 py-3 font-bold text-muted sm:px-4">{i + 1}</td>
                           <td className="px-2 py-3">
                             <span className="font-bold">{row.name}</span>
                             {i === 0 && <span className="ml-2 rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-bold text-accent">LEADING</span>}
@@ -227,8 +242,26 @@ function TournamentDetail() {
             <div>
               <div className="grid items-center gap-4 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
                 <div className="space-y-4">
-                  <BracketCard match={semis[0]} teams={data.teams} label="Semi-final 1" />
-                  <BracketCard match={semis[1]} teams={data.teams} label="Semi-final 2" />
+                  {plan.directFinal ? (
+                    <div className="rounded-2xl border border-dashed border-line bg-surface p-4 text-center text-sm text-muted">
+                      <p className="mb-1 text-[11px] font-bold uppercase tracking-wide">2 teams</p>
+                      Both teams go straight to the final — no semi-finals.
+                    </div>
+                  ) : plan.byeTeamId ? (
+                    <>
+                      <div className="rounded-2xl border border-line bg-surface p-4 text-center">
+                        <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted">Bye to the final</p>
+                        <p className="font-extrabold">{teamName(plan.byeTeamId)?.name ?? "1st place"}</p>
+                        <p className="text-[12px] text-muted">League winners wait in the final</p>
+                      </div>
+                      <BracketCard match={semis[0]} teams={data.teams} label="Semi-final · 2nd v 3rd" />
+                    </>
+                  ) : (
+                    <>
+                      <BracketCard match={semis[0]} teams={data.teams} label="Semi-final 1" />
+                      <BracketCard match={semis[1]} teams={data.teams} label="Semi-final 2" />
+                    </>
+                  )}
                 </div>
                 <Swords className="mx-auto hidden text-muted md:block" />
                 <BracketCard match={final} teams={data.teams} label="Final" />
@@ -244,17 +277,30 @@ function TournamentDetail() {
                   ) : <p className="mt-2 text-sm text-muted">Decided after the final</p>}
                 </div>
               </div>
-              <div className="mt-6 flex flex-wrap gap-2.5">
-                {semis.length === 0 && league.length > 0 && (
+              <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                {semis.length === 0 && !final && league.length > 0 && (
                   <button onClick={makeKnockout} className={btnPrimary}>
-                    Create semi-finals from the top 4 teams
+                    {plan.directFinal ? "Create the final (both teams)"
+                      : plan.byeTeamId ? "Create the semi-final (2nd v 3rd)"
+                      : "Create semi-finals from the top 4 teams"}
                   </button>
                 )}
                 {semis.length > 0 && !final && (
-                  <button onClick={makeFinal} disabled={semis.filter((s) => s.status === "completed").length < 2}
-                    className={btnPrimary}>
-                    Create the final from the semi-final winners
+                  <button onClick={makeFinal} disabled={!canMakeFinal} className={btnPrimary}>
+                    {plan.byeTeamId
+                      ? "Create the final (league winners v semi-final winners)"
+                      : "Create the final from the semi-final winners"}
                   </button>
+                )}
+                {!leagueDone && league.length > 0 && semis.length === 0 && !final && (
+                  <p className="text-[13px] font-semibold text-muted">
+                    League matches are still to play — knockout teams come from the current table.
+                  </p>
+                )}
+                {semis.length > 0 && !final && !canMakeFinal && (
+                  <p className="text-[13px] font-semibold text-muted">
+                    Finish the semi-final{semis.length > 1 ? "s" : ""} first — the final is created from the winners.
+                  </p>
                 )}
               </div>
               {semis.length === 0 && league.length === 0 && (

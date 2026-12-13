@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeftRight, ChevronLeft, Undo2, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import {
-  applyDelivery, ballOverlay, bowlerEligibility, matchResult, newInnings, summarise,
+  applyDelivery, ballOverlay, bowlerEligibility, matchResult, newInnings, plural, summarise,
   undoLastBall, type BallOverlay, type DeliveryInput,
 } from "@/lib/engine";
 import type { ExtraType, Innings, Match, Team, WicketType } from "@/lib/types";
@@ -48,7 +48,7 @@ function Scorer() {
   const inn: Innings | undefined = match?.innings[match.innings.length - 1];
   const batTeam = data?.teams.find((t) => t.id === inn?.battingTeamId);
   const bowlTeam = data?.teams.find((t) => t.id === inn?.bowlingTeamId);
-  const summary = useMemo(() => (inn ? summarise(inn) : null), [inn]);
+  const summary = useMemo(() => (inn ? summarise(inn, batTeam, bowlTeam) : null), [inn, batTeam, bowlTeam]);
   const target = match && match.innings.length === 2 ? summarise(match.innings[0]).runs + 1 : undefined;
 
   useEffect(() => () => {
@@ -65,6 +65,24 @@ function Scorer() {
 
   const playerName = (team: Team | undefined, pid: string | null) =>
     team?.players.find((p) => p.id === pid)?.name ?? "—";
+
+  /** Playing side vs squad extras. Extras (flagged, or beyond the playing
+   *  side in older data) are substitutes only — never defaults. */
+  const isExtra = (team: Team, playerId: string) => {
+    const i = team.players.findIndex((p) => p.id === playerId);
+    return i >= 0 && (!!team.players[i].extra || i >= match.playersPerSide);
+  };
+  const playingPlayers = (team: Team) => team.players.filter((p) => !isExtra(team, p.id));
+  const extraPlayers = (team: Team) => team.players.filter((p) => isExtra(team, p.id));
+  /** Picker label that tells duplicate names apart: "Arif · Batter · #3". */
+  const playerLabel = (team: Team, playerId: string) => {
+    const i = team.players.findIndex((p) => p.id === playerId);
+    const p = team.players[i];
+    if (!p) return "Unknown player";
+    const dup = team.players.filter(
+      (x) => x.name.toLowerCase() === p.name.toLowerCase()).length > 1;
+    return `${p.name} · ${p.role}${dup ? ` · #${i + 1}` : ""}${isExtra(team, p.id) ? " · Extra" : ""}`;
+  };
 
   /** Big ball announcement: auto-dismisses after 0.40s, tap dismisses now.
    *  Dot balls never reach here (ballOverlay returns null for them). */
@@ -168,13 +186,16 @@ function Scorer() {
       ? data.teams.find((t) => t.id === match.innings[0].bowlingTeamId)!
       : (data.teams.find((t) => t.id === (match.battingFirstId ?? battingChoiceId)) ?? teamA);
     const bowling = batting.id === teamA.id ? teamB : teamA;
-    const fallback = (team: Team, index: number): NameChoice =>
-      team.players[index] ? { id: team.players[index].id, name: "" } : { id: "__new", name: "" };
+    const fallback = (team: Team, index: number): NameChoice => {
+      const playing = playingPlayers(team);
+      return playing[index] ? { id: playing[index].id, name: "" } : { id: "__new", name: "" };
+    };
     const sel = openers && openers.battingTeamId === batting.id ? openers : {
       battingTeamId: batting.id,
       striker: fallback(batting, 0),
       nonStriker: fallback(batting, 1),
-      bowler: fallback(bowling, bowling.players.length - 1),
+      // Default opening bowler: last of the PLAYING side, never an extra.
+      bowler: fallback(bowling, Math.max(0, playingPlayers(bowling).length - 1)),
     };
     const setChoice = (key: "striker" | "nonStriker" | "bowler", choice: NameChoice) =>
       setOpeners({ ...sel, [key]: choice });
@@ -185,15 +206,15 @@ function Scorer() {
       excludeId?: string) => (
       <div>
         <span className="mb-1.5 block text-[13px] font-bold text-muted">{label}</span>
-        {team.players.length > 0 && (
+        {playingPlayers(team).length > 0 && (
           <select value={choice.id} aria-label={label}
             onChange={(e) => setChoice(key, { id: e.target.value, name: choice.name })}
             className="min-h-14 w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold">
-            {team.players.filter((pl) => pl.id !== excludeId).map((pl) => <option key={pl.id} value={pl.id}>{pl.name} · {pl.role}</option>)}
+            {playingPlayers(team).filter((pl) => pl.id !== excludeId).map((pl) => <option key={pl.id} value={pl.id}>{playerLabel(team, pl.id)}</option>)}
             <option value="__new">Type a new name…</option>
           </select>
         )}
-        {(team.players.length === 0 || choice.id === "__new") && (
+        {(playingPlayers(team).length === 0 || choice.id === "__new") && (
           <input value={choice.name} aria-label={label} placeholder={placeholder}
             onChange={(e) => setChoice(key, { id: "__new", name: e.target.value })}
             className="min-h-14 w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold" />
@@ -212,12 +233,22 @@ function Scorer() {
           {match.format === "short" ? "Short pitch" : "Long pitch"} · {match.overs} overs ·{" "}
           {match.playersPerSide} players a side (all out at {match.playersPerSide - 1} wickets)
         </p>
-        {needsSecondInnings && (
-          <p className="mt-2 text-muted">
-            Target <b className="text-ink">{summarise(match.innings[0]).runs + 1}</b> —{" "}
-            {batting.name} needs {match.overs} overs.
-          </p>
-        )}
+        {needsSecondInnings && (() => {
+          const first = summarise(match.innings[0]);
+          const firstTeam = data.teams.find((t) => t.id === match.innings[0].battingTeamId);
+          return (
+            <div className="mt-4 rounded-3xl border-2 border-brand/40 bg-surface p-5 text-center">
+              <p className="text-[12px] font-extrabold uppercase tracking-[0.14em] text-accent">Innings complete</p>
+              <p className="mt-1.5 text-xl font-extrabold">
+                {firstTeam?.name} {first.runs}/{first.wickets} ({first.oversText} {first.legalBalls === 6 ? "over" : "overs"})
+              </p>
+              <p className="mt-1 text-muted">
+                Target <b className="text-ink">{first.runs + 1}</b> — {batting.name} needs{" "}
+                {plural(first.runs + 1, "run")} off {plural(match.overs, "over")} to win.
+              </p>
+            </div>
+          );
+        })()}
         {needsFirstInnings && match.toss && (
           <p className="mt-4 rounded-2xl bg-brand/5 px-4 py-3.5 font-bold">
             {(match.toss.winnerId === teamA.id ? teamA : teamB).name} won the toss and chose to{" "}
@@ -271,11 +302,15 @@ function Scorer() {
 
   if (!inn || !summary || !batTeam || !bowlTeam) return <LoadingSkeleton />;
   const outIds = new Set(summary.batting.filter((b) => b.out).map((b) => b.playerId));
-  const availableBatters = batTeam.players.filter(
+  const availableBatters = playingPlayers(batTeam).filter(
+    (p) => !outIds.has(p.id) && p.id !== inn.strikerId && p.id !== inn.nonStrikerId);
+  const substituteBatters = extraPlayers(batTeam).filter(
     (p) => !outIds.has(p.id) && p.id !== inn.strikerId && p.id !== inn.nonStrikerId);
   const strikerCard = summary.batting.find((b) => b.playerId === inn.strikerId);
   const nonStrikerCard = summary.batting.find((b) => b.playerId === inn.nonStrikerId);
   const bowlerCard = summary.bowling.find((b) => b.playerId === inn.currentBowlerId);
+  const displayBowlerCard = bowlerCard ??
+    summary.bowling.find((b) => b.playerId === inn.previousBowlerId);
   const ballsLeft = match.overs * 6 - summary.legalBalls;
   const scoringLocked = inn.completed || !!inn.awaitingBatter || inn.awaitingBowler;
 
@@ -293,7 +328,7 @@ function Scorer() {
       {/* Big ball announcement — every ball except a dot, gone in 0.40s */}
       <AnimatePresence>
         {overlay && (
-          <motion.button key={overlay.key} type="button" aria-label={`${overlay.title}. Tap to dismiss`}
+          <motion.button key={overlay.key} type="button" aria-label={`${overlay.title}${overlay.subtitle ? `. ${overlay.subtitle}` : ""}. Tap to dismiss`}
             onClick={dismissOverlay}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: reduceMotion ? 0.01 : 0.05 }}
@@ -304,14 +339,14 @@ function Scorer() {
                 <motion.span aria-hidden
                   initial={{ scale: 0.55, opacity: 0.55 }} animate={{ scale: 1.5, opacity: 0 }}
                   transition={{ duration: 0.4, ease: "easeOut" }}
-                  className="pointer-events-none absolute h-72 w-72 rounded-full border-2 border-accent/80" />
+                  className="pointer-events-none absolute h-72 w-72 rounded-full border-2 border-[#d4af5f]/80" />
                 <motion.span aria-hidden
                   initial={{ scale: 0.35, opacity: 0.4 }} animate={{ scale: 1.15, opacity: 0 }}
                   transition={{ duration: 0.4, ease: "easeOut", delay: 0.02 }}
-                  className="pointer-events-none absolute h-72 w-72 rounded-full border border-accent/50" />
+                  className="pointer-events-none absolute h-72 w-72 rounded-full border border-[#d4af5f]/50" />
               </>
             )}
-            <span className="relative mb-2 text-[12px] font-extrabold uppercase tracking-[0.3em] text-accent">
+            <span className="relative mb-2 text-[12px] font-extrabold uppercase tracking-[0.3em] text-[#d4af5f]">
               {overlay.kind === "four" ? "Boundary"
                 : overlay.kind === "six" ? "Maximum"
                 : overlay.kind === "wicket" || overlay.kind === "sixout" ? "Wicket"
@@ -337,7 +372,7 @@ function Scorer() {
                 {overlay.subtitle}
               </motion.span>
             )}
-            <span aria-hidden className="relative mt-6 h-1.5 w-24 rounded-full bg-accent" />
+            <span aria-hidden className="relative mt-6 h-1.5 w-24 rounded-full bg-[#d4af5f]" />
           </motion.button>
         )}
       </AnimatePresence>
@@ -358,7 +393,7 @@ function Scorer() {
           <div className="min-w-0 flex-1">
             <p className="truncate font-extrabold">{batTeam.name}</p>
             <p className="text-sm text-muted">
-              {target ? `Target ${target} · Need ${Math.max(0, target - summary.runs)} runs off ${ballsLeft} ball`
+              {target ? `Target ${target} · Need ${plural(Math.max(0, target - summary.runs), "run")} off ${plural(ballsLeft, "ball")}`
                 : `CRR ${summary.crr}`}
             </p>
           </div>
@@ -377,14 +412,25 @@ function Scorer() {
             <span className="score-num shrink-0 font-bold">{nonStrikerCard ? `${nonStrikerCard.runs} (${nonStrikerCard.balls})` : "0 (0)"}</span>
           </div>
           <div className="flex items-center justify-between gap-2 border-t border-line/70 pt-2.5">
-            <span className="min-w-0 truncate text-sm text-muted">{playerName(bowlTeam, inn.currentBowlerId)}</span>
+            <span className="min-w-0 truncate text-sm text-muted">
+              {inn.currentBowlerId
+                ? playerName(bowlTeam, inn.currentBowlerId)
+                : inn.previousBowlerId
+                  ? `Last over: ${playerName(bowlTeam, inn.previousBowlerId)}`
+                  : playerName(bowlTeam, inn.currentBowlerId)}
+              {displayBowlerCard && displayBowlerCard.maidens > 0 && (
+                <span className="ml-2 rounded-full bg-good/15 px-2 py-0.5 text-[11px] font-extrabold text-good">
+                  {plural(displayBowlerCard.maidens, "maiden")}
+                </span>
+              )}
+            </span>
             <span className="flex shrink-0 items-center gap-2">
               <span className="score-num whitespace-nowrap text-sm font-extrabold">
-                {bowlerCard ? `${bowlerCard.overs}-${bowlerCard.maidens}-${bowlerCard.runs}-${bowlerCard.wickets}` : "0.0-0-0-0"}
+                {displayBowlerCard ? `${displayBowlerCard.overs}-${displayBowlerCard.maidens}-${displayBowlerCard.runs}-${displayBowlerCard.wickets}` : "0.0-0-0-0"}
               </span>
               {inn.currentBowlerId && (
                 <span className="whitespace-nowrap rounded-full bg-surface2 px-2 py-0.5 text-[11px] font-extrabold text-brand">
-                  {Math.max(0, bowlerEligibility(inn, inn.currentBowlerId, match.quota).remaining - 1)} ov left
+                  up to {plural(Math.max(0, bowlerEligibility(inn, inn.currentBowlerId, match.quota).remaining - 1), "over")} left after this
                 </span>
               )}
             </span>
@@ -399,14 +445,29 @@ function Scorer() {
         </div>
       </section>
 
-      {!inn.completed && inn.balls.length > 0 && (
-        <button onClick={undo} aria-label="Undo last ball"
-          className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-brand/50 bg-surface text-base font-extrabold text-brand transition hover:border-brand active:scale-[0.98]">
-          <Undo2 size={19} /> Undo last ball
-          <span className="score-num rounded-full bg-surface2 px-2 py-0.5 text-[12px] font-extrabold">
-            {inn.balls[inn.balls.length - 1].label}
-          </span>
-        </button>
+      {!inn.completed && (
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
+          <button onClick={undo} disabled={inn.balls.length === 0} aria-label="Undo last ball"
+            className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-brand/50 bg-surface text-base font-extrabold text-brand transition hover:border-brand active:scale-[0.98] disabled:opacity-40">
+            <Undo2 size={19} /> Undo last ball
+            {inn.balls.length > 0 && (
+              <span className="score-num rounded-full bg-surface2 px-2 py-0.5 text-[12px] font-extrabold">
+                {inn.balls[inn.balls.length - 1].label}
+              </span>
+            )}
+          </button>
+          <button type="button" aria-label="Swap striker"
+            disabled={!inn.strikerId || !inn.nonStrikerId}
+            onClick={() => {
+              const next: Match = JSON.parse(JSON.stringify(match));
+              const ni = next.innings[next.innings.length - 1];
+              [ni.strikerId, ni.nonStrikerId] = [ni.nonStrikerId, ni.strikerId];
+              saveMatch(next);
+            }}
+            className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-brand/50 bg-surface text-base font-extrabold text-brand transition hover:border-brand active:scale-[0.98] disabled:opacity-40">
+            <ArrowLeftRight size={19} /> Swap striker
+          </button>
+        </div>
       )}
 
       {error && <p className="mt-3 rounded-xl bg-live/10 px-4 py-3 text-sm font-bold text-live">{error}</p>}
@@ -424,10 +485,29 @@ function Scorer() {
                 ni.awaitingBatter = null; saveMatch(next);
               }}
                 className="flex min-h-14 items-center justify-between rounded-xl border border-line bg-bg px-4 text-left font-bold transition hover:border-brand active:scale-[0.99]">
-                {p.name}<span className="text-sm font-medium text-muted">{p.role}</span>
+                {playerLabel(batTeam, p.id)}
               </button>
             ))}
-            {availableBatters.length === 0 && summary.batting.length >= match.playersPerSide &&
+            {substituteBatters.length > 0 && (
+              <>
+                <p className="pt-1 text-[12px] font-extrabold uppercase tracking-wide text-muted">
+                  Substitutes (extra players)
+                </p>
+                {substituteBatters.map((p) => (
+                  <button key={p.id} onClick={() => {
+                    const next: Match = JSON.parse(JSON.stringify(match));
+                    const ni = next.innings[next.innings.length - 1];
+                    if (ni.awaitingBatter === "striker") ni.strikerId = p.id; else ni.nonStrikerId = p.id;
+                    ni.awaitingBatter = null; saveMatch(next);
+                  }}
+                    className="flex min-h-14 items-center justify-between rounded-xl border border-dashed border-line bg-bg px-4 text-left font-bold transition hover:border-brand active:scale-[0.99]">
+                    {playerLabel(batTeam, p.id)}
+                  </button>
+                ))}
+              </>
+            )}
+            {availableBatters.length === 0 && substituteBatters.length === 0 &&
+              summary.batting.length >= match.playersPerSide &&
               <p className="text-muted">No batters left.</p>}
           </div>
           {summary.batting.length < match.playersPerSide && (
@@ -474,7 +554,7 @@ function Scorer() {
           <h2 className="mb-1 text-lg font-extrabold">Who bowls the next over?</h2>
           <p className="mb-3 text-[13px] text-muted">The bowler who bowled the previous over and bowlers out of quota are not shown.</p>
           <div className="grid gap-2">
-            {bowlTeam.players
+            {[...playingPlayers(bowlTeam), ...extraPlayers(bowlTeam)]
               .filter((p) => bowlerEligibility(inn, p.id, match.quota).ok)
               .map((p) => {
               const e = bowlerEligibility(inn, p.id, match.quota);
@@ -485,13 +565,17 @@ function Scorer() {
                   const ni = next.innings[next.innings.length - 1];
                   ni.currentBowlerId = p.id; ni.awaitingBowler = false; saveMatch(next);
                 }}
-                  className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-line bg-bg px-4 text-left font-bold transition hover:border-brand active:scale-[0.99]">
-                  <span>{p.name}
+                  className={`flex min-h-14 items-center justify-between gap-3 rounded-xl border bg-bg px-4 text-left font-bold transition hover:border-brand active:scale-[0.99] ${
+                    isExtra(bowlTeam, p.id) ? "border-dashed border-line" : "border-line"}`}>
+                  <span>{playerLabel(bowlTeam, p.id)}
                     {card && <span className="score-num block text-[12px] font-medium text-muted">
-                      {card.overs} ov · {card.runs} run · {card.wickets} wicket</span>}
+                      {card.overs}-{card.maidens}-{card.runs}-{card.wickets}
+                      {card.maidens > 0 ? ` · ${plural(card.maidens, "maiden")}` : ""}</span>}
                   </span>
                   <span className="shrink-0 text-right text-[12px] font-bold text-good">
-                    {e.remaining} overs left
+                    up to {plural(e.remaining, "over")} left
+                    {e.bowled >= match.quota.normalMax && match.quota.exceedCount > 0 &&
+                      <span className="block font-semibold text-muted">extra-over slot</span>}
                   </span>
                 </button>
               );
@@ -622,16 +706,8 @@ function Scorer() {
               </button>
             ))}
             <button onClick={() => deliver({ runs: 5, extraType: extraMode ?? undefined })}
-              className={`${btnGhost} score-num min-h-12 font-extrabold`}>5 run</button>
+              className={`${btnGhost} score-num min-h-12 font-extrabold`}>5 runs</button>
           </div>
-          <button onClick={() => {
-              const next: Match = JSON.parse(JSON.stringify(match));
-              const ni = next.innings[next.innings.length - 1];
-              [ni.strikerId, ni.nonStrikerId] = [ni.nonStrikerId, ni.strikerId];
-              saveMatch(next);
-            }} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 text-sm font-bold text-muted transition hover:text-brand">
-            <ArrowLeftRight size={15} /> Swap striker (if wrong)
-          </button>
           <p className="mt-3 text-center text-[12px] text-muted">
             For a wide, no-ball or bye, tap that button first, then the runs.
           </p>
@@ -669,7 +745,7 @@ function Scorer() {
                   onChange={(e) => setFielderId(e.target.value)}
                   className="min-h-12 w-full rounded-xl border border-line bg-bg px-3.5 text-base font-semibold">
                   <option value="">Not recorded</option>
-                  {bowlTeam.players.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  {bowlTeam.players.map((p) => <option key={p.id} value={p.id}>{playerLabel(bowlTeam, p.id)}</option>)}
                 </select>
               </label>
               <div className="grid grid-cols-2 gap-2.5">

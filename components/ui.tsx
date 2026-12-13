@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { summarise } from "@/lib/engine";
+import { plural, summarise } from "@/lib/engine";
 import type { Match, Team } from "@/lib/types";
 
 export const fadeUp = {
@@ -76,7 +76,7 @@ export function MatchCard({ match, teams, index = 0 }: { match: Match; teams: Te
           <span className="truncate">
             {match.stage !== "league" && match.stage !== "friendly"
               ? <span className="mr-1.5 rounded bg-accent/15 px-1.5 py-0.5 font-bold uppercase text-accent">{match.stage}</span> : null}
-            {match.format === "short" ? "Short pitch" : "Long pitch"} · {match.overs} overs · {match.venue}
+            {match.format === "short" ? "Short pitch" : "Long pitch"} · {plural(match.overs, "over")} · {match.venue}
           </span>
           {match.status === "live" ? (
             <span className="flex items-center gap-1.5 font-bold uppercase tracking-wide text-live"><LiveDot /> Live</span>
@@ -99,7 +99,7 @@ export function MatchCard({ match, teams, index = 0 }: { match: Match; teams: Te
           {match.status === "completed" ? match.result
             : match.status === "live" && liveSummary
               ? target && match.innings.length === 2
-                ? `Target ${target} · Need ${Math.max(0, target - liveSummary.runs)} runs off ${match.overs * 6 - liveSummary.legalBalls} ball`
+                ? `Target ${target} · Need ${plural(Math.max(0, target - liveSummary.runs), "run")} off ${plural(match.overs * 6 - liveSummary.legalBalls, "ball")}`
                 : `CRR ${liveSummary.crr}`
               : "Match not started yet"}
         </p>

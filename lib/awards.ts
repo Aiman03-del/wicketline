@@ -74,8 +74,8 @@ export function awardCandidates(match: Match, teams: Team[]): AwardCandidate[] {
       const team = teamOf(teamId);
       c = blankCandidate(
         playerId,
-        team?.players.find((p) => p.id === playerId)?.name ?? playerId,
-        teamId, team?.name ?? teamId
+        team?.players.find((p) => p.id === playerId)?.name ?? "Unknown player",
+        teamId, team?.name ?? "Unknown team"
       );
       c.winningTeam = !!winnerId && teamId === winnerId;
       byId.set(playerId, c);
@@ -197,7 +197,7 @@ function overrideCandidate(match: Match, teams: Team[]): AwardCandidate {
       return c;
     }
   }
-  const c = blankCandidate(match.manOfMatchId!, match.manOfMatchId!, "", "");
+  const c = blankCandidate(match.manOfMatchId!, "Unknown player", "", "");
   c.figures = "Chosen by the supervisor";
   return c;
 }
