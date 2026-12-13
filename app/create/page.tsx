@@ -276,9 +276,18 @@ function TeamSquadEditor({ title, fallbackName, name, onName, names, onNames,
           </button>
         )}
       </div>
-      <input value={name} onChange={(e) => onName(e.target.value)} aria-label={`${title} name`}
-        placeholder={`Team name (optional) — ${fallbackName} if blank`}
-        className={`${inputCls} mt-3`} />
+      <label className="mt-3 block">
+        <span className={labelCls}>{title} name</span>
+        <input value={name} onChange={(e) => onName(e.target.value)} aria-label={`${title} name`}
+          autoComplete="off" enterKeyHint="next"
+          placeholder={`e.g. Para XI — leave blank for ${fallbackName}`}
+          className={inputCls} />
+      </label>
+      {name.trim() && (
+        <p className="mt-1.5 text-[13px] font-bold text-brand">
+          ✓ {name.trim()} — this name will show in the match.
+        </p>
+      )}
       {skipped ? (
         <div className="mt-3 rounded-2xl bg-surface2 px-4 py-3.5">
           <p className="text-sm font-bold">
@@ -385,6 +394,7 @@ function CreateInner() {
   const [venue, setVenue] = useState("");
   const [tName, setTName] = useState("");
   const [selectedTeams, setSelectedTeams] = useState<string[]>([]);
+  const [tournTeamName, setTournTeamName] = useState("");
   const [autoFixtures, setAutoFixtures] = useState(true);
   const [teamName, setTeamName] = useState(""); const [teamColor, setTeamColor] = useState(COLORS[0]);
   const [playersText, setPlayersText] = useState("");
@@ -541,6 +551,23 @@ function CreateInner() {
     router.push(`/tournament?id=${t.id}`);
   };
 
+  /** Tournament Step 2: type a team name right there — no detour to the Team tab. */
+  const addTournamentTeam = () => {
+    const name = tournTeamName.trim();
+    if (!name) { setMsg("Type a team name first, then tap Add team."); return; }
+    if (data.teams.some((t) => t.name.toLowerCase() === name.toLowerCase())) {
+      const existing = data.teams.find((t) => t.name.toLowerCase() === name.toLowerCase())!;
+      setSelectedTeams((s) => (s.includes(existing.id) ? s : [...s, existing.id]));
+      setTournTeamName(""); setMsg(`${existing.name} is already added and selected.`);
+      return;
+    }
+    const team = makeTeam(name, COLORS[data.teams.length % COLORS.length],
+      squadNames([], pps));
+    update((d) => { d.teams.push(team); return d; });
+    setSelectedTeams((s) => [...s, team.id]);
+    setTournTeamName(""); setMsg(`${name} added and selected.`);
+  };
+
   const createTeam = () => {
     if (!teamName.trim()) { setMsg("Enter a team name."); return; }
     const names = playersText.split("\n").map((s) => s.trim()).filter(Boolean);
@@ -661,7 +688,8 @@ function CreateInner() {
                         onClick={() => setSquadTab(side)}
                         className={`min-h-12 rounded-xl text-base font-extrabold transition active:scale-[0.98] ${
                           squadTab === side ? "bg-brand text-white" : "text-muted"}`}>
-                        {label}{(side === "A" ? skipA : skipB) ? " · skipped" : ""}
+                        {(side === "A" ? newA : newB).trim() || label}
+                        {(side === "A" ? skipA : skipB) ? " · players skipped" : ""}
                       </button>
                     ))}
                   </div>
@@ -765,9 +793,28 @@ function CreateInner() {
                     <input value={venue} onChange={(e) => setVenue(e.target.value)}
                       placeholder="e.g. Halishahar Math" className={inputCls} /></div>
                   <div>
-                    <span className={labelCls}>Tap to select teams</span>
+                    <span className={labelCls}>Add teams — type a name and tap Add team</span>
+                    <div className="flex gap-2">
+                      <input value={tournTeamName} onChange={(e) => setTournTeamName(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addTournamentTeam(); } }}
+                        aria-label="New team name" autoComplete="off" enterKeyHint="done"
+                        placeholder="Team name, e.g. Para XI" className={inputCls} />
+                      <button type="button" onClick={addTournamentTeam}
+                        className={`${btnPrimary} min-h-12 shrink-0`}>
+                        Add team
+                      </button>
+                    </div>
+                    <p className="mt-1.5 text-[13px] font-semibold text-muted">
+                      Add at least 2 teams. Players become Player 1, Player 2 … and
+                      can be renamed later from the Team tab.
+                    </p>
+                  </div>
+                  <div>
+                    <span className={labelCls}>
+                      Teams in this tournament ({selectedTeams.length} selected — tap to select or remove)
+                    </span>
                     {data.teams.length === 0
-                      ? <p className="text-sm text-muted">Create teams first from the Team tab.</p>
+                      ? <p className="text-sm text-muted">No teams yet — type a team name above and tap Add team.</p>
                       : <div className="flex flex-wrap gap-2">
                           {data.teams.map((t) => {
                             const on = selectedTeams.includes(t.id);
