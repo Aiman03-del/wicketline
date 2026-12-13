@@ -13,6 +13,87 @@ export function quotaFor(format: Format, overs: number, custom?: Quota): Quota {
   return custom ?? { normalMax: 2, exceedCount: 1, exceedMax: 3 };
 }
 
+/** Recommended short-pitch quota for a given match length, matching local
+ *  patterns: 8ov one bowler 3/rest 2, 10ov two 3s, 12ov one 4/rest 3. */
+export function suggestedShortQuota(overs: number): Quota {
+  if (overs <= 6) return { normalMax: 1, exceedCount: 1, exceedMax: 2 };
+  if (overs <= 8) return { normalMax: 2, exceedCount: 1, exceedMax: 3 };
+  if (overs <= 10) return { normalMax: 2, exceedCount: 2, exceedMax: 3 };
+  if (overs <= 12) return { normalMax: 3, exceedCount: 1, exceedMax: 4 };
+  const base = Math.floor(overs / 4);
+  return { normalMax: base, exceedCount: 1, exceedMax: base + 1 };
+}
+
+/** Map a bowling pattern like [3,2,2,1] to the quota model that enforces it. */
+export function quotaFromPattern(pattern: number[]): Quota {
+  const sorted = [...pattern].sort((a, b) => b - a);
+  const max = sorted[0] ?? 1;
+  const second = sorted.find((n) => n < max);
+  if (second === undefined) return { normalMax: max, exceedCount: 0, exceedMax: max };
+  return {
+    normalMax: second,
+    exceedCount: sorted.filter((n) => n === max).length,
+    exceedMax: max,
+  };
+}
+
+/** The over distribution a quota produces, e.g. 8 overs at 2/1/3 -> [3,2,2,1]. */
+export function patternFromQuota(overs: number, q: Quota): number[] {
+  const pattern: number[] = [];
+  let left = overs;
+  for (let i = 0; i < q.exceedCount && left > 0; i++) {
+    const take = Math.min(q.exceedMax, left);
+    pattern.push(take); left -= take;
+  }
+  while (left > 0) {
+    const take = Math.min(q.normalMax, left);
+    pattern.push(take); left -= take;
+  }
+  return pattern.sort((a, b) => b - a);
+}
+
+export interface PatternOption {
+  pattern: number[]; quota: Quota; label: string; description: string;
+  recommended?: boolean;
+}
+
+function patternDescription(q: Quota): string {
+  if (q.exceedCount === 0) return `Every bowler up to ${q.normalMax} overs`;
+  const who = q.exceedCount === 1 ? "One bowler" : `${q.exceedCount} bowlers`;
+  return `${who} up to ${q.exceedMax} overs, everyone else up to ${q.normalMax}`;
+}
+
+/** Ready-made bowling patterns for a short-pitch match of `overs` overs.
+ *  First option is the recommended local pattern. */
+export function patternOptions(overs: number): PatternOption[] {
+  const recQuota = suggestedShortQuota(overs);
+  const rec = patternFromQuota(overs, recQuota);
+  const options: PatternOption[] = [{
+    pattern: rec, quota: recQuota, label: "Recommended",
+    description: patternDescription(recQuota), recommended: true,
+  }];
+  const seen = new Set([rec.join("-")]);
+  const add = (pattern: number[], label: string) => {
+    const key = pattern.join("-");
+    if (seen.has(key) || pattern.reduce((a, b) => a + b, 0) !== overs) return;
+    seen.add(key);
+    const quota = quotaFromPattern(pattern);
+    options.push({ pattern, quota, label, description: patternDescription(quota) });
+  };
+  // More bowlers share the overs: split one bowler's share in two.
+  if (rec.length >= 2 && rec[1] >= 2) {
+    const spread = [...rec];
+    spread[1] -= 1; spread.push(1);
+    add(spread.sort((a, b) => b - a), "More bowlers");
+  }
+  // Even split across the usual number of bowlers.
+  const bowlers = Math.max(2, Math.ceil(overs / recQuota.normalMax));
+  const even = Array.from({ length: bowlers }, (_, i) =>
+    Math.floor(overs / bowlers) + (i < overs % bowlers ? 1 : 0)).filter((n) => n > 0);
+  add(even, "Even split");
+  return options;
+}
+
 export function quotaSummary(format: Format, overs: number, q: Quota): string {
   if (format === "long") return `Max ${q.normalMax} overs per bowler (international rules)`;
   if (q.exceedCount === 0) return `Max ${q.normalMax} overs per bowler`;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyDelivery, bowlerEligibility, newInnings, quotaFor, summarise, undoLastBall } from "./engine";
+import { applyDelivery, bowlerEligibility, newInnings, patternOptions, quotaFor, quotaFromPattern, summarise, undoLastBall } from "./engine";
 import type { Format, Innings, Quota } from "./types";
 
 const LONG = { format: "long" as Format, overs: 20, playersPerSide: 11 };
@@ -253,5 +253,66 @@ describe("delivery rules", () => {
     expect(summarise(inn).wickets).toBe(0);
     expect(inn.strikerId).toBe("a1");
     expect(inn.awaitingBatter).toBeNull();
+  });
+});
+
+describe("bowling pattern presets", () => {
+  it("offers the local patterns for 8, 10 and 12 overs", () => {
+    expect(patternOptions(8)[0].pattern).toEqual([3, 2, 2, 1]);
+    const ten = patternOptions(10).map((o) => o.pattern.join("-"));
+    expect(ten[0]).toBe("3-3-2-2");
+    expect(ten).toContain("3-2-2-2-1");
+    const twelve = patternOptions(12).map((o) => o.pattern.join("-"));
+    expect(twelve[0]).toBe("4-3-3-2");
+    expect(twelve).toContain("3-3-3-3");
+  });
+
+  it("every generated pattern sums to the total overs", () => {
+    for (const overs of [5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 20, 50]) {
+      for (const opt of patternOptions(overs))
+        expect(opt.pattern.reduce((a, b) => a + b, 0)).toBe(overs);
+    }
+  });
+
+  it("selecting a preset pattern enforces its caps", () => {
+    const quota = quotaFromPattern([3, 2, 2, 1]);
+    expect(quota).toEqual({ normalMax: 2, exceedCount: 1, exceedMax: 3 });
+    const inn = start();
+    inn.previousBowlerId = "b9"; inn.currentBowlerId = null; inn.awaitingBowler = true;
+    let over = 0;
+    for (const [bowler, n] of Object.entries({ b1: 3, b2: 2, b3: 2 }))
+      for (let o = 0; o < n; o++, over++)
+        for (let b = 0; b < 6; b++)
+          inn.balls.push({
+            id: `${bowler}-${over}-${b}`, strikerId: "a1", nonStrikerId: "a2", bowlerId: bowler,
+            batRuns: 0, extraRuns: 0, totalRuns: 0, legal: true, freeHit: false, label: "0", over,
+          });
+    expect(bowlerEligibility(inn, "b1", quota).ok).toBe(false); // already bowled 3
+    expect(bowlerEligibility(inn, "b2", quota).ok).toBe(false); // 3-over slot used by b1
+    expect(bowlerEligibility(inn, "b4", quota).ok).toBe(true);  // fresh bowler, up to 2
+    expect(quotaFromPattern([3, 3, 3, 3])).toEqual({ normalMax: 3, exceedCount: 0, exceedMax: 3 });
+  });
+
+  it("pattern numbers are caps only — 3/2/1/1/1 in 8 overs is allowed", () => {
+    const quota = quotaFromPattern([3, 2, 2, 1]); // one slot at 3, others max 2
+    const innWith = (overs: Record<string, number>): Innings => {
+      const inn = start();
+      inn.previousBowlerId = "b9"; inn.currentBowlerId = null; inn.awaitingBowler = true;
+      let over = 0;
+      for (const [bowler, n] of Object.entries(overs))
+        for (let o = 0; o < n; o++, over++)
+          for (let b = 0; b < 6; b++)
+            inn.balls.push({
+              id: `${bowler}-${over}-${b}`, strikerId: "a1", nonStrikerId: "a2", bowlerId: bowler,
+              batRuns: 0, extraRuns: 0, totalRuns: 0, legal: true, freeHit: false, label: "0", over,
+            });
+      return inn;
+    };
+    // Five bowlers used, nobody forced to fill the pattern exactly.
+    const inn = innWith({ b1: 3, b2: 2, b3: 1, b4: 1 }); // 7 overs bowled
+    expect(bowlerEligibility(inn, "b5", quota).ok).toBe(true);  // 5th bowler, 1 over
+    expect(bowlerEligibility(inn, "b3", quota).ok).toBe(true);  // may reach 2
+    expect(bowlerEligibility(inn, "b2", quota).ok).toBe(false); // second bowler to 3 blocked
+    expect(bowlerEligibility(inn, "b1", quota).ok).toBe(false); // already at cap 3
   });
 });

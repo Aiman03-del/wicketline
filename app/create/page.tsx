@@ -1,10 +1,10 @@
 "use client";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Download, Play, Trash2, Upload } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { quotaFor, quotaSummary } from "@/lib/engine";
+import { patternOptions, quotaFor, quotaSummary, suggestedShortQuota } from "@/lib/engine";
 import type { Format, Match, Quota, Team, Tournament } from "@/lib/types";
 import { uid } from "@/lib/types";
 import { inputCls, labelCls, LoadingSkeleton, btnGhost, btnPrimary } from "@/components/ui";
@@ -12,21 +12,13 @@ import { inputCls, labelCls, LoadingSkeleton, btnGhost, btnPrimary } from "@/com
 const OVER_PRESETS = [5, 8, 10, 12, 15, 20, 50];
 const COLORS = ["#14532d", "#7c2d12", "#1e3a5f", "#713f12", "#581c87", "#831843", "#0f766e", "#374151"];
 
-/** Sensible short-pitch defaults matching local patterns:
- *  8ov → one bowler 3, rest 2 · 10ov → two bowlers 3 · 12ov → one bowler 4, rest 3 */
-function suggestQuota(overs: number): Quota {
-  if (overs <= 6) return { normalMax: 1, exceedCount: 1, exceedMax: 2 };
-  if (overs <= 8) return { normalMax: 2, exceedCount: 1, exceedMax: 3 };
-  if (overs <= 10) return { normalMax: 2, exceedCount: 2, exceedMax: 3 };
-  if (overs <= 12) return { normalMax: 3, exceedCount: 1, exceedMax: 4 };
-  return { normalMax: Math.floor(overs / 4), exceedCount: 1, exceedMax: Math.floor(overs / 4) + 1 };
-}
+const suggestQuota = suggestedShortQuota;
 
 function FormatPicker({ value, onChange }: { value: Format; onChange: (f: Format) => void }) {
   return (
     <div className="grid grid-cols-2 gap-3">
       {([
-        ["short", "Short pitch", "Six = out · no free hit · custom quota"],
+        ["short", "Short pitch", "Six = out · no free hit · bowling pattern"],
         ["long", "Long pitch", "International rules · free hit"],
       ] as [Format, string, string][]).map(([f, title, desc]) => (
         <button key={f} type="button" onClick={() => onChange(f)}
@@ -82,23 +74,66 @@ function Stepper({ label, value, onChange, min = 0, max = 20 }: {
 function QuotaFields({ format, overs, quota, onChange }: {
   format: Format; overs: number; quota: Quota; onChange: (q: Quota) => void;
 }) {
+  const options = useMemo(() => patternOptions(overs), [overs]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [advanced, setAdvanced] = useState(false);
+  // Preselect the recommended pattern whenever the match length changes.
+  useEffect(() => { setSelected(options[0].pattern.join("-")); }, [overs]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (format === "long")
     return (
       <p className="rounded-xl bg-surface2 px-4 py-3 text-sm font-semibold">
-        Bowling quota automatic: {quotaSummary("long", overs, quotaFor("long", overs))}.
-        No bowler can bowl two overs in a row.
+        Bowling pattern is automatic: each bowler up to {quotaFor("long", overs).normalMax} overs.
+        No bowler bowls two overs in a row.
       </p>
     );
   return (
-    <div className="space-y-2">
-      <p className="text-[13px] font-bold text-muted">Bowling quota (locked once the match starts)</p>
-      <Stepper label="Normal max per bowler (overs)" value={quota.normalMax} min={1}
-        onChange={(n) => onChange({ ...quota, normalMax: n, exceedMax: Math.max(quota.exceedMax, n) })} />
-      <Stepper label="Bowlers allowed to exceed it" value={quota.exceedCount} min={0}
-        onChange={(n) => onChange({ ...quota, exceedCount: n })} />
-      <Stepper label="They may bowl up to (overs)" value={quota.exceedMax} min={quota.normalMax}
-        onChange={(n) => onChange({ ...quota, exceedMax: n })} />
-      <p className="text-[13px] font-semibold text-brand">{quotaSummary("short", overs, quota)}</p>
+    <div className="space-y-2.5">
+      <p className="text-[13px] font-bold text-muted">
+        Bowling pattern — how the {overs} overs are shared
+      </p>
+      <div className="grid gap-2.5">
+        {options.map((opt) => {
+          const key = opt.pattern.join("-");
+          const active = selected === key;
+          return (
+            <button key={key} type="button" aria-pressed={active}
+              onClick={() => { setSelected(key); onChange(opt.quota); }}
+              className={`flex min-h-16 items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-left transition active:scale-[0.99] ${
+                active ? "border-brand bg-brand/5" : "border-line bg-surface hover:border-brand/50"}`}>
+              <span>
+                <span className="score-num block text-2xl font-extrabold tracking-wide text-brand">
+                  {opt.pattern.join("-")}
+                </span>
+                <span className="mt-0.5 block text-[13px] font-medium text-muted">{opt.description}</span>
+              </span>
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${
+                opt.recommended ? "bg-brand text-white" : "bg-surface2 text-muted"}`}>
+                {opt.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <button type="button" onClick={() => setAdvanced(!advanced)} aria-expanded={advanced}
+        className="flex min-h-11 w-full items-center justify-center gap-1 text-sm font-bold text-muted transition hover:text-brand">
+        Advanced / Custom pattern {advanced ? "▲" : "▼"}
+      </button>
+      {advanced && (
+        <div className="space-y-2">
+          <Stepper label="Normal max per bowler (overs)" value={quota.normalMax} min={1}
+            onChange={(n) => { setSelected(null); onChange({ ...quota, normalMax: n, exceedMax: Math.max(quota.exceedMax, n) }); }} />
+          <Stepper label="Bowlers allowed to exceed it" value={quota.exceedCount} min={0}
+            onChange={(n) => { setSelected(null); onChange({ ...quota, exceedCount: n }); }} />
+          <Stepper label="They may bowl up to (overs)" value={quota.exceedMax} min={quota.normalMax}
+            onChange={(n) => { setSelected(null); onChange({ ...quota, exceedMax: n }); }} />
+          <p className="text-[13px] font-semibold text-brand">{quotaSummary("short", overs, quota)}</p>
+        </div>
+      )}
+      <p className="text-[12px] leading-relaxed text-muted">
+        These numbers are maximums, not a fixed order — bowlers can bowl fewer,
+        and you can use extra bowlers for 1 over each. The pattern locks once the match starts.
+      </p>
     </div>
   );
 }
