@@ -12,6 +12,7 @@ import {
 import type { ExtraType, Innings, Match, Team, WicketType } from "@/lib/types";
 import { uid } from "@/lib/types";
 import { BallChip, EmptyState, LoadingSkeleton, ScoreFlip, TeamBadge, btnGhost, btnPrimary } from "@/components/ui";
+import { ManOfMatchCard } from "@/components/motm";
 
 const WICKETS: { type: WicketType; label: string }[] = [
   { type: "bowled", label: "Bowled" }, { type: "caught", label: "Caught" },
@@ -37,6 +38,7 @@ function Scorer() {
   } | null>(null);
   const [newBatterName, setNewBatterName] = useState("");
   const [newBowlerName, setNewBowlerName] = useState("");
+  const [fielderId, setFielderId] = useState("");
   const overlayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const undoneTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -64,12 +66,12 @@ function Scorer() {
   const playerName = (team: Team | undefined, pid: string | null) =>
     team?.players.find((p) => p.id === pid)?.name ?? "—";
 
-  /** Big ball announcement: auto-dismisses after 0.20s, tap dismisses now.
+  /** Big ball announcement: auto-dismisses after 0.40s, tap dismisses now.
    *  Dot balls never reach here (ballOverlay returns null for them). */
   const showOverlay = (next: BallOverlay) => {
     setOverlay({ ...next, key: Date.now() });
     if (overlayTimer.current) clearTimeout(overlayTimer.current);
-    overlayTimer.current = setTimeout(() => setOverlay(null), 200);
+    overlayTimer.current = setTimeout(() => setOverlay(null), 400);
   };
   const dismissOverlay = () => {
     if (overlayTimer.current) clearTimeout(overlayTimer.current);
@@ -124,7 +126,7 @@ function Scorer() {
     if (!inn) return;
     const res = applyDelivery(match, inn, input, target);
     if (res.error) { setError(res.error); return; }
-    setError(null); setExtraMode(null); setWicketOpen(false);
+    setError(null); setExtraMode(null); setWicketOpen(false); setFielderId("");
     const next: Match = JSON.parse(JSON.stringify(match));
     next.innings[next.innings.length - 1] = res.innings;
     next.status = "live";
@@ -148,7 +150,7 @@ function Scorer() {
       { strikerId: first.strikerId, nonStrikerId: first.nonStrikerId, bowlerId: first.bowlerId }, target);
     const next: Match = JSON.parse(JSON.stringify(match));
     next.innings[next.innings.length - 1] = restored;
-    if (next.status === "completed") { next.status = "live"; next.result = undefined; next.winnerId = undefined; }
+    if (next.status === "completed") { next.status = "live"; next.result = undefined; next.winnerId = undefined; next.manOfMatchId = undefined; }
     setError(null); setExtraMode(null); setWicketOpen(false);
     dismissOverlay();
     setUndone(true);
@@ -179,14 +181,15 @@ function Scorer() {
     // Pick from the squad if names were set up beforehand; otherwise type
     // the name now — a quick start never needs full squad setup.
     const nameField = (label: string, team: Team, choice: NameChoice,
-      key: "striker" | "nonStriker" | "bowler", placeholder: string) => (
+      key: "striker" | "nonStriker" | "bowler", placeholder: string,
+      excludeId?: string) => (
       <div>
         <span className="mb-1.5 block text-[13px] font-bold text-muted">{label}</span>
         {team.players.length > 0 && (
           <select value={choice.id} aria-label={label}
             onChange={(e) => setChoice(key, { id: e.target.value, name: choice.name })}
             className="min-h-14 w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold">
-            {team.players.map((pl) => <option key={pl.id} value={pl.id}>{pl.name} · {pl.role}</option>)}
+            {team.players.filter((pl) => pl.id !== excludeId).map((pl) => <option key={pl.id} value={pl.id}>{pl.name} · {pl.role}</option>)}
             <option value="__new">Type a new name…</option>
           </select>
         )}
@@ -238,9 +241,12 @@ function Scorer() {
         )}
         <div className="mt-5 space-y-4">
           {nameField("Opening batsman — striker (faces the first ball)", batting, sel.striker, "striker",
-            "Opening batsman name")}
+            "Opening batsman name", sel.nonStriker.id !== "__new" ? sel.nonStriker.id : undefined)}
           {nameField("Opening batsman — non-striker", batting, sel.nonStriker, "nonStriker",
-            "Opening batsman name")}
+            "Opening batsman name", sel.striker.id !== "__new" ? sel.striker.id : undefined)}
+          <p className="-mt-2 text-[13px] text-muted">
+            The striker you pick is hidden from the non-striker list, so the same batter cannot be picked twice.
+          </p>
           {nameField("Bowler for the first over", bowling, sel.bowler, "bowler", "Bowler name")}
         </div>
         {error && <p className="mt-4 rounded-xl bg-live/10 px-4 py-3 text-sm font-bold text-live">{error}</p>}
@@ -284,7 +290,7 @@ function Scorer() {
         </span>
       </div>
 
-      {/* Big ball announcement — every ball except a dot, gone in 0.20s */}
+      {/* Big ball announcement — every ball except a dot, gone in 0.40s */}
       <AnimatePresence>
         {overlay && (
           <motion.button key={overlay.key} type="button" aria-label={`${overlay.title}. Tap to dismiss`}
@@ -297,11 +303,11 @@ function Scorer() {
               <>
                 <motion.span aria-hidden
                   initial={{ scale: 0.55, opacity: 0.55 }} animate={{ scale: 1.5, opacity: 0 }}
-                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  transition={{ duration: 0.4, ease: "easeOut" }}
                   className="pointer-events-none absolute h-72 w-72 rounded-full border-2 border-accent/80" />
                 <motion.span aria-hidden
                   initial={{ scale: 0.35, opacity: 0.4 }} animate={{ scale: 1.15, opacity: 0 }}
-                  transition={{ duration: 0.2, ease: "easeOut", delay: 0.02 }}
+                  transition={{ duration: 0.4, ease: "easeOut", delay: 0.02 }}
                   className="pointer-events-none absolute h-72 w-72 rounded-full border border-accent/50" />
               </>
             )}
@@ -429,6 +435,16 @@ function Scorer() {
               e.preventDefault();
               const name = newBatterName.trim();
               if (!name) return;
+              const clash = batTeam.players.find(
+                (p) => p.name.toLowerCase() === name.toLowerCase() &&
+                  (outIds.has(p.id) || p.id === inn.strikerId || p.id === inn.nonStrikerId));
+              if (clash) {
+                setError(outIds.has(clash.id)
+                  ? `${clash.name} is already out — pick another batter.`
+                  : `${clash.name} is already batting — pick another batter.`);
+                return;
+              }
+              setError(null);
               update((d) => {
                 const team = d.teams.find((t) => t.id === batTeam.id)!;
                 const pid = ensurePlayer(team, { id: "__new", name }, "Batter");
@@ -456,34 +472,52 @@ function Scorer() {
       {inn.awaitingBowler && !inn.completed && !inn.awaitingBatter && (
         <section className="mt-4 rounded-3xl border-2 border-brand/40 bg-surface p-4">
           <h2 className="mb-1 text-lg font-extrabold">Who bowls the next over?</h2>
-          <p className="mb-3 text-[13px] text-muted">Bowlers who are out of quota or bowled the previous over are disabled.</p>
+          <p className="mb-3 text-[13px] text-muted">The bowler who bowled the previous over and bowlers out of quota are not shown.</p>
           <div className="grid gap-2">
-            {bowlTeam.players.map((p) => {
+            {bowlTeam.players
+              .filter((p) => bowlerEligibility(inn, p.id, match.quota).ok)
+              .map((p) => {
               const e = bowlerEligibility(inn, p.id, match.quota);
               const card = summary.bowling.find((b) => b.playerId === p.id);
               return (
-                <button key={p.id} disabled={!e.ok} onClick={() => {
+                <button key={p.id} onClick={() => {
                   const next: Match = JSON.parse(JSON.stringify(match));
                   const ni = next.innings[next.innings.length - 1];
                   ni.currentBowlerId = p.id; ni.awaitingBowler = false; saveMatch(next);
                 }}
-                  className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-line bg-bg px-4 text-left font-bold transition enabled:hover:border-brand enabled:active:scale-[0.99] disabled:opacity-45">
+                  className="flex min-h-14 items-center justify-between gap-3 rounded-xl border border-line bg-bg px-4 text-left font-bold transition hover:border-brand active:scale-[0.99]">
                   <span>{p.name}
                     {card && <span className="score-num block text-[12px] font-medium text-muted">
                       {card.overs} ov · {card.runs} run · {card.wickets} wicket</span>}
                   </span>
-                  <span className={`shrink-0 text-right text-[12px] font-bold ${e.ok ? "text-good" : "text-live"}`}>
-                    {e.ok ? `${e.remaining} overs left` : e.reason}
+                  <span className="shrink-0 text-right text-[12px] font-bold text-good">
+                    {e.remaining} overs left
                   </span>
                 </button>
               );
             })}
+            {bowlTeam.players.every((p) => !bowlerEligibility(inn, p.id, match.quota).ok) && (
+              <p className="rounded-xl bg-surface2 px-4 py-3 text-sm font-semibold text-muted">
+                No squad bowler can bowl this over (previous over / quota) — add another bowler below.
+              </p>
+            )}
           </div>
-          {summary.bowling.length < match.playersPerSide && (
+          {(summary.bowling.length < match.playersPerSide ||
+            bowlTeam.players.every((p) => !bowlerEligibility(inn, p.id, match.quota).ok)) && (
             <form className="mt-3 flex gap-2" onSubmit={(e) => {
               e.preventDefault();
               const name = newBowlerName.trim();
               if (!name) return;
+              const clash = bowlTeam.players.find(
+                (p) => p.name.toLowerCase() === name.toLowerCase() &&
+                  !bowlerEligibility(inn, p.id, match.quota).ok);
+              if (clash) {
+                setError(clash.id === inn.previousBowlerId
+                  ? `${clash.name} bowled the previous over — pick another bowler.`
+                  : `${clash.name} has finished their quota — pick another bowler.`);
+                return;
+              }
+              setError(null);
               update((d) => {
                 const team = d.teams.find((t) => t.id === bowlTeam.id)!;
                 const pid = ensurePlayer(team, { id: "__new", name }, "Bowler");
@@ -512,6 +546,13 @@ function Scorer() {
             {match.status === "completed" ? match.result : "Innings complete"}
           </h2>
           <p className="mt-1 text-muted">{batTeam.name} {summary.runs}/{summary.wickets} ({summary.oversText} overs)</p>
+          {match.status === "completed" && (
+            <ManOfMatchCard match={match} teams={data.teams} onOverride={(playerId) => {
+              const next: Match = JSON.parse(JSON.stringify(match));
+              next.manOfMatchId = playerId;
+              saveMatch(next);
+            }} />
+          )}
           <div className="mt-4 flex flex-wrap justify-center gap-2.5">
             <Link href={`/match?id=${match.id}`} className={btnPrimary}>View full scorecard</Link>
             <button onClick={undo} className={btnGhost}><Undo2 size={17} /> Undo last ball</button>
@@ -620,10 +661,25 @@ function Scorer() {
                   Free hit in play — only a run out is possible.
                 </p>
               )}
+              <label className="mb-3 block">
+                <span className="mb-1.5 block text-[13px] font-bold text-muted">
+                  Fielder — for a catch, run out or stumping (optional, earns award points)
+                </span>
+                <select value={fielderId} aria-label="Fielder"
+                  onChange={(e) => setFielderId(e.target.value)}
+                  className="min-h-12 w-full rounded-xl border border-line bg-bg px-3.5 text-base font-semibold">
+                  <option value="">Not recorded</option>
+                  {bowlTeam.players.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+              </label>
               <div className="grid grid-cols-2 gap-2.5">
                 {WICKETS.filter((w) => w.type !== "runout").map(({ type, label }) => (
                   <button key={type} disabled={inn.nextFreeHit}
-                    onClick={() => deliver({ runs: 0, wicketType: type })}
+                    onClick={() => deliver({
+                      runs: 0, wicketType: type,
+                      ...(fielderId && (type === "caught" || type === "stumped")
+                        ? { fielderId, fielder: playerName(bowlTeam, fielderId) } : {}),
+                    })}
                     className="min-h-14 rounded-xl border-2 border-line bg-bg font-extrabold transition hover:border-live active:scale-95 disabled:opacity-40">
                     {label}
                   </button>
@@ -649,7 +705,10 @@ function Scorer() {
                         runOutRuns === r ? "border-live bg-live/5" : "border-line bg-surface"}`}>{r}</button>
                   ))}
                 </div>
-                <button onClick={() => deliver({ runs: runOutRuns, wicketType: "runout", outBatter: runOutWho })}
+                <button onClick={() => deliver({
+                    runs: runOutRuns, wicketType: "runout", outBatter: runOutWho,
+                    ...(fielderId ? { fielderId, fielder: playerName(bowlTeam, fielderId) } : {}),
+                  })}
                   className="mt-3 min-h-13 w-full rounded-xl bg-live py-3.5 font-extrabold text-white active:scale-[0.98]">
                   Confirm run out
                 </button>

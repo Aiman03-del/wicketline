@@ -7,10 +7,12 @@ import { Check, Link2, PencilLine, Play } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { quotaSummary, summarise } from "@/lib/engine";
 import { BallChip, EmptyState, fadeUp, LoadingSkeleton, ScoreFlip, TeamBadge, btnGhost, btnPrimary } from "@/components/ui";
+import { ManOfMatchCard } from "@/components/motm";
+import type { Match } from "@/lib/types";
 
 function MatchCentre() {
   const id = useSearchParams().get("id");
-  const { data } = useStore();
+  const { data, update } = useStore();
   const [innTab, setInnTab] = useState(0);
   const [copied, setCopied] = useState(false);
   if (!data) return <LoadingSkeleton />;
@@ -122,6 +124,16 @@ function MatchCentre() {
           </p>
         </div>
       </motion.section>
+
+      {match.status === "completed" && (
+        <ManOfMatchCard match={match} teams={data.teams} onOverride={(playerId) => {
+          update((d) => {
+            const m = d.matches.find((x) => x.id === match.id) as Match | undefined;
+            if (m) m.manOfMatchId = playerId;
+            return d;
+          });
+        }} />
+      )}
 
       {match.innings.length > 0 && shown && shownInn && (
         <section className="mt-6">

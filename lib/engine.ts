@@ -292,6 +292,7 @@ export interface DeliveryInput {
   /** who is out — defaults to striker */
   outBatter?: "striker" | "nonStriker";
   fielder?: string;
+  fielderId?: string;
 }
 
 export interface DeliveryResult {
@@ -365,7 +366,7 @@ export function applyDelivery(
     id: uid(), strikerId: inn.strikerId, nonStrikerId: inn.nonStrikerId,
     bowlerId: inn.currentBowlerId, batRuns, extraType: input.extraType,
     extraRuns, totalRuns, legal, freeHit,
-    wicket: wicketType ? { type: wicketType, batterId: outId!, fielder: input.fielder } : undefined,
+    wicket: wicketType ? { type: wicketType, batterId: outId!, fielder: input.fielder, fielderId: input.fielderId } : undefined,
     label, over,
   };
   inn.balls.push(ball);
@@ -431,7 +432,7 @@ export function undoLastBall(
         : b.wicket?.type === "sixout" ? 6 : b.batRuns,
       extraType: b.extraType,
       wicketType: b.wicket?.type === "sixout" ? undefined : b.wicket?.type,
-      outBatter, fielder: b.wicket?.fielder,
+      outBatter, fielder: b.wicket?.fielder, fielderId: b.wicket?.fielderId,
     };
     cur = applyDelivery(match, cur, input, target).innings;
   }

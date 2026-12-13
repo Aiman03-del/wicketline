@@ -15,7 +15,13 @@ export interface Tournament {
   quota: Quota; teamIds: string[]; venue: string; createdAt: string;
 }
 
-export interface Wicket { type: WicketType; batterId: string; fielder?: string }
+export interface Wicket {
+  type: WicketType; batterId: string;
+  /** fielder display name (catch / run out / stumping), if recorded */
+  fielder?: string;
+  /** fielder player id — used for Man of the Match fielding points */
+  fielderId?: string;
+}
 
 export interface Ball {
   id: string;
@@ -56,6 +62,9 @@ export interface Match {
   toss?: { winnerId: string; decision: "bat" | "bowl" };
   innings: Innings[];
   result?: string; winnerId?: string;
+  /** Supervisor's Man of the Match override (player id). When absent, the
+   *  award is decided automatically by points — see lib/awards.ts. */
+  manOfMatchId?: string;
 }
 
 export interface AppData { teams: Team[]; tournaments: Tournament[]; matches: Match[] }

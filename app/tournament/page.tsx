@@ -6,12 +6,14 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Crown, PlusCircle, Swords } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { pointsTable, quotaSummary } from "@/lib/engine";
+import { tournamentAwardStandings } from "@/lib/awards";
 import type { Match } from "@/lib/types";
 import { uid } from "@/lib/types";
 import { EmptyState, fadeUp, inningsLine, LoadingSkeleton, MatchCard, TeamBadge, btnGhost, btnPrimary } from "@/components/ui";
 
 const TABS = [
-  ["fixtures", "Fixtures"], ["table", "Points table"], ["bracket", "Knockout"], ["teams", "Teams"],
+  ["fixtures", "Fixtures"], ["table", "Points table"], ["awards", "Awards"],
+  ["bracket", "Knockout"], ["teams", "Teams"],
 ] as const;
 
 function BracketCard({ match, teams, label }: { match?: Match; teams: ReturnType<typeof useStore>["data"] extends infer D ? (D extends { teams: infer T } ? T : never) : never; label: string }) {
@@ -55,6 +57,7 @@ function TournamentDetail() {
   const semis = matches.filter((m) => m.stage === "semi");
   const final = matches.find((m) => m.stage === "final");
   const table = pointsTable(matches, t.teamIds);
+  const awardRows = tournamentAwardStandings(matches, data.teams);
   const champion = final?.status === "completed" && final.winnerId
     ? data.teams.find((x) => x.id === final.winnerId) : undefined;
   const teamName = (tid: string) => data.teams.find((x) => x.id === tid);
@@ -177,6 +180,47 @@ function TournamentDetail() {
               </table>
               <p className="px-4 py-3 text-[12px] text-muted">Win = 2 points, tie = 1 point. For NRR, an all-out innings counts as the full overs.</p>
             </div>
+          )}
+
+          {tab === "awards" && (
+            awardRows.length === 0
+              ? <EmptyState title="No award points yet"
+                  hint="Player of the Tournament points add up from every completed match — finish a match to start the standings." />
+              : <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+                  <h2 className="border-b border-line px-4 py-3 font-extrabold">Player of the Tournament</h2>
+                  <table className="w-full min-w-[520px] text-sm">
+                    <thead>
+                      <tr className="border-b border-line text-left text-[12px] uppercase tracking-wide text-muted">
+                        <th className="px-4 py-3">#</th><th className="px-2 py-3">Player</th>
+                        <th className="px-2 py-3 text-center">Matches</th>
+                        <th className="px-2 py-3 text-center">Runs</th>
+                        <th className="px-2 py-3 text-center">Wickets</th>
+                        <th className="px-2 py-3 text-center">Man of the Match</th>
+                        <th className="px-4 py-3 text-right">Points</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {awardRows.map((row, i) => (
+                        <tr key={row.playerId} className={`border-b border-line/60 last:border-0 ${i === 0 ? "bg-accent/10" : ""}`}>
+                          <td className="px-4 py-3 font-bold text-muted">{i + 1}</td>
+                          <td className="px-2 py-3">
+                            <span className="font-bold">{row.name}</span>
+                            {i === 0 && <span className="ml-2 rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-bold text-accent">LEADING</span>}
+                            <span className="block text-[12px] text-muted">{row.teamName}</span>
+                          </td>
+                          <td className="score-num px-2 py-3 text-center">{row.matches}</td>
+                          <td className="score-num px-2 py-3 text-center">{row.runs}</td>
+                          <td className="score-num px-2 py-3 text-center">{row.wickets}</td>
+                          <td className="score-num px-2 py-3 text-center">{row.awards}</td>
+                          <td className="score-num px-4 py-3 text-right font-extrabold">{row.points}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="px-4 py-3 text-[12px] text-muted">
+                    Same points as Man of the Match, added up over every completed match in this tournament.
+                  </p>
+                </div>
           )}
 
           {tab === "bracket" && (
