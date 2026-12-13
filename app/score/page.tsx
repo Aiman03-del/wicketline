@@ -110,7 +110,8 @@ function Scorer() {
     const next: Match = JSON.parse(JSON.stringify(match));
     next.innings[next.innings.length - 1] = restored;
     if (next.status === "completed") { next.status = "live"; next.result = undefined; next.winnerId = undefined; }
-    setError(null); setExtraMode(null);
+    setError(null); setExtraMode(null); setWicketOpen(false);
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(20);
     saveMatch(next);
   };
 
@@ -175,11 +176,16 @@ function Scorer() {
           {picker("Non-striker", batting, sel.nonStriker, "nonStriker")}
           {picker("Bowler for the first over", bowling, sel.bowler, "bowler")}
         </div>
-        {error && <p className="mt-3 rounded-xl bg-live/10 px-4 py-3 text-sm font-bold text-live">{error}</p>}
         <button onClick={() => { setSetup(sel); startInnings(batting, bowling); }}
           className={`${btnPrimary} mt-6 min-h-14 w-full text-lg`}>
           Start innings
         </button>
+        {needsSecondInnings && inn && inn.balls.length > 0 && (
+          <button onClick={undo}
+            className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-brand/50 bg-surface text-base font-extrabold text-brand transition active:scale-[0.98]">
+            <Undo2 size={19} /> Undo last ball of first innings
+          </button>
+        )}
         <p className="mt-3 text-center text-[13px] text-muted">
           {match.format === "short"
             ? "Short pitch: no free hit after a no-ball, and hitting a six means the batter is out."
@@ -266,6 +272,16 @@ function Scorer() {
           )}
         </div>
       </section>
+
+      {!inn.completed && inn.balls.length > 0 && (
+        <button onClick={undo} aria-label="Undo last ball"
+          className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-brand/50 bg-surface text-base font-extrabold text-brand transition hover:border-brand active:scale-[0.98]">
+          <Undo2 size={19} /> Undo last ball
+          <span className="score-num rounded-full bg-surface2 px-2 py-0.5 text-[12px] font-extrabold">
+            {inn.balls[inn.balls.length - 1].label}
+          </span>
+        </button>
+      )}
 
       {error && <p className="mt-3 rounded-xl bg-live/10 px-4 py-3 text-sm font-bold text-live">{error}</p>}
 
@@ -380,7 +396,7 @@ function Scorer() {
             className="mt-2.5 min-h-16 w-full rounded-2xl bg-live text-2xl font-extrabold uppercase tracking-wide text-white transition active:scale-[0.98] disabled:opacity-40">
             Wicket
           </button>
-          <div className="mt-2.5 grid grid-cols-4 gap-2.5">
+          <div className="mt-2.5 grid grid-cols-3 gap-2.5">
             {([["bye", "Bye"], ["legbye", "Leg bye"]] as [ExtraType, string][]).map(([type, label]) => (
               <button key={type}
                 onClick={() => setExtraMode(extraMode === type ? null : type)}
@@ -391,9 +407,6 @@ function Scorer() {
             ))}
             <button onClick={() => deliver({ runs: 5, extraType: extraMode ?? undefined })}
               className={`${btnGhost} score-num min-h-12 font-extrabold`}>5 run</button>
-            <button onClick={undo} disabled={inn.balls.length === 0} className={`${btnGhost} min-h-12`}>
-              Undo
-            </button>
           </div>
           <button onClick={() => {
               const next: Match = JSON.parse(JSON.stringify(match));

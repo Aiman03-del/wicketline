@@ -148,4 +148,110 @@ describe("delivery rules", () => {
     expect(s.runs).toBe(4); expect(s.wickets).toBe(1); expect(s.legalBalls).toBe(2);
     expect(undone.strikerId).toBe("a3");
   });
+
+  const OPENERS = { strikerId: "a1", nonStrikerId: "a2", bowlerId: "b1" };
+
+  it("undo works repeatedly, ball by ball, back to the start", () => {
+    let inn = start();
+    inn = applyDelivery(LONG, inn, { runs: 1 }).innings;   // a2 on strike
+    inn = applyDelivery(LONG, inn, { runs: 4 }).innings;
+    inn = applyDelivery(LONG, inn, { runs: 0, extraType: "wide" }).innings;
+    inn = applyDelivery(LONG, inn, { runs: 2 }).innings;
+    expect(summarise(inn).runs).toBe(8);
+
+    inn = undoLastBall(LONG, inn, OPENERS);
+    expect(summarise(inn).runs).toBe(6);
+    expect(summarise(inn).legalBalls).toBe(2); // wide is not legal
+    inn = undoLastBall(LONG, inn, OPENERS);
+    expect(summarise(inn).runs).toBe(5);
+    expect(summarise(inn).extras.total).toBe(0);
+    inn = undoLastBall(LONG, inn, OPENERS);
+    expect(summarise(inn).runs).toBe(1);
+    expect(inn.strikerId).toBe("a2"); // strike rotation restored
+    inn = undoLastBall(LONG, inn, OPENERS);
+    const s = summarise(inn);
+    expect(s.runs).toBe(0); expect(s.wickets).toBe(0); expect(s.legalBalls).toBe(0);
+    expect(inn.strikerId).toBe("a1"); expect(inn.nonStrikerId).toBe("a2");
+    expect(inn.currentBowlerId).toBe("b1"); expect(inn.completed).toBe(false);
+  });
+
+  it("undo a wicket before and after the new batter comes in", () => {
+    let inn = start();
+    inn = applyDelivery(LONG, inn, { runs: 3 }).innings;   // a2 on strike
+    inn = applyDelivery(LONG, inn, { runs: 0, wicketType: "bowled" }).innings;
+    expect(inn.awaitingBatter).toBe("striker");
+    // Undo while the next-batter picker is showing: a2 is back, no wicket.
+    const back = undoLastBall(LONG, inn, OPENERS);
+    expect(summarise(back).wickets).toBe(0);
+    expect(back.strikerId).toBe("a2"); expect(back.awaitingBatter).toBeNull();
+
+    // New batter a3 comes in and scores, then undo twice.
+    inn = { ...inn, strikerId: "a3", awaitingBatter: null };
+    inn = applyDelivery(LONG, inn, { runs: 4 }).innings;
+    inn = undoLastBall(LONG, inn, OPENERS);
+    expect(summarise(inn).runs).toBe(3);
+    expect(summarise(inn).wickets).toBe(1);
+    expect(inn.strikerId).toBe("a3"); // selection restored, picker not reshown
+    inn = undoLastBall(LONG, inn, OPENERS);
+    expect(summarise(inn).wickets).toBe(0);
+    expect(inn.strikerId).toBe("a2");
+  });
+
+  it("undo across an over end restores bowler, quota and strike", () => {
+    let inn = dots(LONG, start(), 6); // over 1 done by b1
+    expect(inn.awaitingBowler).toBe(true);
+    expect(bowlerEligibility(inn, "b1", quotaFor("long", 20)).ok).toBe(false);
+    inn = { ...inn, currentBowlerId: "b2", awaitingBowler: false };
+    inn = applyDelivery(LONG, inn, { runs: 6 }).innings;
+    expect(summarise(inn).runs).toBe(6);
+
+    inn = undoLastBall(LONG, inn, OPENERS); // undo first ball of over 2
+    expect(summarise(inn).runs).toBe(0);
+    expect(summarise(inn).legalBalls).toBe(6);
+    expect(inn.currentBowlerId).toBe("b2");       // chosen bowler kept
+    expect(inn.previousBowlerId).toBe("b1");
+    expect(inn.awaitingBowler).toBe(false);
+
+    inn = undoLastBall(LONG, inn, OPENERS); // undo last ball of over 1
+    expect(summarise(inn).legalBalls).toBe(5);
+    expect(inn.currentBowlerId).toBe("b1");
+    expect(inn.awaitingBowler).toBe(false);
+    const card = summarise(inn).bowling.find((b) => b.playerId === "b1")!;
+    expect(card.overs).toBe("0.5");               // bowler figures restored
+  });
+
+  it("undo restores free-hit state both ways", () => {
+    let inn = start();
+    inn = applyDelivery(LONG, inn, { runs: 0, extraType: "noball" }).innings;
+    expect(inn.nextFreeHit).toBe(true);
+    inn = applyDelivery(LONG, inn, { runs: 1 }).innings; // free-hit ball
+    expect(inn.nextFreeHit).toBe(false);
+    inn = undoLastBall(LONG, inn, OPENERS);
+    expect(inn.nextFreeHit).toBe(true);           // free hit is live again
+    inn = undoLastBall(LONG, inn, OPENERS);
+    expect(inn.nextFreeHit).toBe(false);          // no-ball itself undone
+    expect(summarise(inn).runs).toBe(0);
+  });
+
+  it("undo the innings-ending ball reopens the innings", () => {
+    const ONE = { format: "long" as Format, overs: 1, playersPerSide: 11 };
+    let inn = dots(ONE, start(), 5);
+    inn = applyDelivery(ONE, inn, { runs: 4 }).innings;
+    expect(inn.completed).toBe(true);
+    inn = undoLastBall(ONE, inn, OPENERS);
+    expect(inn.completed).toBe(false);
+    expect(summarise(inn).legalBalls).toBe(5);
+    expect(summarise(inn).runs).toBe(0);
+    expect(inn.currentBowlerId).toBe("b1");
+  });
+
+  it("undo a short-pitch six-out brings the batter back", () => {
+    let inn = start();
+    inn = applyDelivery(SHORT8, inn, { runs: 6 }).innings;
+    expect(summarise(inn).wickets).toBe(1);
+    inn = undoLastBall(SHORT8, inn, OPENERS);
+    expect(summarise(inn).wickets).toBe(0);
+    expect(inn.strikerId).toBe("a1");
+    expect(inn.awaitingBatter).toBeNull();
+  });
 });
