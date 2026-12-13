@@ -14,9 +14,9 @@ export function quotaFor(format: Format, overs: number, custom?: Quota): Quota {
 }
 
 export function quotaSummary(format: Format, overs: number, q: Quota): string {
-  if (format === "long") return `প্রতি bowler সর্বোচ্চ ${q.normalMax} over (আন্তর্জাতিক নিয়ম)`;
-  if (q.exceedCount === 0) return `প্রতি bowler সর্বোচ্চ ${q.normalMax} over`;
-  return `সাধারণ max ${q.normalMax} over · ${q.exceedCount} জন bowler সর্বোচ্চ ${q.exceedMax} over পর্যন্ত`;
+  if (format === "long") return `Max ${q.normalMax} overs per bowler (international rules)`;
+  if (q.exceedCount === 0) return `Max ${q.normalMax} overs per bowler`;
+  return `Normal max ${q.normalMax} overs · ${q.exceedCount} bowlers may bowl up to ${q.exceedMax} overs`;
 }
 
 /** Completed overs bowled per bowler in an innings (legal balls / 6). */
@@ -50,11 +50,11 @@ export function bowlerEligibility(
     remaining = Math.max(0, quota.normalMax - bowled);
   }
   if (inn.previousBowlerId === bowlerId && inn.balls.length > 0)
-    return { ok: false, reason: "আগের over-ই করেছেন — পরপর 2 over করা যাবে না", bowled, remaining };
+    return { ok: false, reason: "Bowled the previous over — no two overs in a row", bowled, remaining };
   if (bowled >= hardMax)
-    return { ok: false, reason: `Quota শেষ (${hardMax}/${hardMax} over)`, bowled, remaining: 0 };
+    return { ok: false, reason: `Quota finished (${hardMax}/${hardMax} overs)`, bowled, remaining: 0 };
   if (remaining <= 0)
-    return { ok: false, reason: `বেশি over করার slot শেষ (সাধারণ max ${quota.normalMax})`, bowled, remaining: 0 };
+    return { ok: false, reason: `Extra-over slots used up (normal max ${quota.normalMax})`, bowled, remaining: 0 };
   return { ok: true, bowled, remaining };
 }
 
@@ -80,7 +80,7 @@ export const oversText = (legalBalls: number) =>
 
 const WICKET_LABEL: Record<WicketType, string> = {
   bowled: "b", caught: "c", lbw: "lbw b", runout: "run out", stumped: "st",
-  hitwicket: "hit wicket b", sixout: "6 মেরে out (short pitch)", retired: "retired out",
+  hitwicket: "hit wicket b", sixout: "hit a six, out (short pitch)", retired: "retired out",
 };
 
 export function summarise(inn: Innings, battingTeam?: Team, bowlingTeam?: Team): InningsSummary {
@@ -194,12 +194,12 @@ export function applyDelivery(
 ): DeliveryResult {
   const inn: Innings = JSON.parse(JSON.stringify(innIn));
   if (!inn.strikerId || !inn.nonStrikerId || !inn.currentBowlerId)
-    return { innings: innIn, event: null, error: "Batter ও bowler আগে বেছে নিন" };
-  if (inn.completed) return { innings: innIn, event: null, error: "Innings শেষ" };
+    return { innings: innIn, event: null, error: "Pick the batters and bowler first" };
+  if (inn.completed) return { innings: innIn, event: null, error: "Innings complete" };
 
   const freeHit = inn.nextFreeHit;
   if (freeHit && input.wicketType && input.wicketType !== "runout")
-    return { innings: innIn, event: null, error: "Free hit-এ run out ছাড়া out হয় না" };
+    return { innings: innIn, event: null, error: "Only a run out is possible on a free hit" };
 
   const before = summarise(inn);
   const over = Math.floor(before.legalBalls / 6);

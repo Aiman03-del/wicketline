@@ -17,8 +17,8 @@ function MatchCentre() {
   const match = data.matches.find((m) => m.id === id);
   if (!match) return (
     <div className="mx-auto max-w-5xl px-4 py-10">
-      <EmptyState title="Match পাওয়া যায়নি" hint="Guest mode-এ data শুধু নিজের browser-এ থাকে — অন্য device-এর link এখানে খুলবে না।"
-        action={<Link href="/" className={btnPrimary}>Home-এ যান</Link>} />
+      <EmptyState title="Match not found" hint="In guest mode, data stays in this browser only — a link from another device will not open here."
+        action={<Link href="/" className={btnPrimary}>Go home</Link>} />
     </div>
   );
   const teamA = data.teams.find((t) => t.id === match.teamAId);
@@ -74,7 +74,7 @@ function MatchCentre() {
                   {team?.name}
                   {isBatting && <span className="ml-2 rounded bg-live/10 px-1.5 py-0.5 align-middle text-[11px] font-bold uppercase text-live">Batting</span>}
                 </p>
-                <p className="text-sm text-muted">{s ? `CRR ${s.crr}` : "এখনো batting শুরু হয়নি"}</p>
+                <p className="text-sm text-muted">{s ? `CRR ${s.crr}` : "Batting has not started yet"}</p>
               </div>
               <p className="text-right">
                 <ScoreFlip value={s ? `${s.runs}/${s.wickets}` : "—"} className="text-3xl font-extrabold md:text-4xl" />
@@ -88,9 +88,9 @@ function MatchCentre() {
             {match.status === "completed" ? match.result
               : match.status === "live" && cur
                 ? target
-                  ? `Target ${target} · দরকার ${Math.max(0, target - cur.runs)} run, বাকি ${match.overs * 6 - cur.legalBalls} ball${rrr ? ` · RRR ${rrr}` : ""}`
-                  : "প্রথম innings চলছে"
-                : "খেলা এখনো শুরু হয়নি — scorer শুরু করলেই এখানে live score আসবে।"}
+                  ? `Target ${target} · Need ${Math.max(0, target - cur.runs)} runs off ${match.overs * 6 - cur.legalBalls} ball${rrr ? ` · RRR ${rrr}` : ""}`
+                  : "First innings in progress"
+                : "The match has not started yet — the live score will appear here once scoring begins."}
           </p>
           {match.status === "live" && cur && cur.thisOver.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -101,18 +101,18 @@ function MatchCentre() {
           <div className="mt-5 flex flex-wrap gap-2.5">
             {match.status !== "completed" ? (
               <Link href={`/score?id=${match.id}`} className={btnPrimary}>
-                {match.status === "live" ? <><PencilLine size={18} /> Scoring চালিয়ে যান</> : <><Play size={18} /> Scoring শুরু করুন</>}
+                {match.status === "live" ? <><PencilLine size={18} /> Continue scoring</> : <><Play size={18} /> Start scoring</>}
               </Link>
             ) : (
-              <Link href={`/score?id=${match.id}`} className={btnGhost}><PencilLine size={17} /> Scorecard ঠিক করুন (undo)</Link>
+              <Link href={`/score?id=${match.id}`} className={btnGhost}><PencilLine size={17} /> Fix scorecard (undo)</Link>
             )}
             <button onClick={copyLink} className={btnGhost}>
               {copied ? <Check size={17} className="text-good" /> : <Link2 size={17} />}
-              {copied ? "Link copy হয়েছে" : "Match link copy করুন"}
+              {copied ? "Link copied" : "Copy match link"}
             </button>
           </div>
           <p className="mt-2.5 text-[12px] text-muted">
-            Guest mode: এই link শুধু এই device-এই খুলবে। সবার জন্য public live link আসবে supervisor login-এর সাথে (phase 2)।
+            Guest mode: this link only opens on this device. A public live link for everyone arrives with supervisor login (phase 2).
           </p>
         </div>
       </motion.section>
@@ -204,7 +204,7 @@ function MatchCentre() {
 
               {perOver.length > 0 && (
                 <div className="rounded-2xl border border-line bg-surface p-4">
-                  <h2 className="mb-3 font-extrabold">Over অনুযায়ী run</h2>
+                  <h2 className="mb-3 font-extrabold">Runs by over</h2>
                   <div className="flex items-end gap-1.5 overflow-x-auto pb-1">
                     {perOver.map((runs, i) => (
                       <div key={i} className="flex w-8 shrink-0 flex-col items-center gap-1">
@@ -235,7 +235,7 @@ function MatchCentre() {
                       </div>
                     );
                   })}
-                  {shownInn.balls.length === 0 && <p className="text-sm text-muted">এখনো কোনো ball হয়নি।</p>}
+                  {shownInn.balls.length === 0 && <p className="text-sm text-muted">No balls bowled yet.</p>}
                 </div>
               </div>
             </motion.div>

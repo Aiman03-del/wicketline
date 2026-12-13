@@ -18,7 +18,7 @@ function BracketCard({ match, teams, label }: { match?: Match; teams: ReturnType
   if (!match)
     return (
       <div className="rounded-2xl border border-dashed border-line bg-surface p-4 text-center text-sm text-muted">
-        <p className="mb-1 text-[11px] font-bold uppercase tracking-wide">{label}</p>এখনো ঠিক হয়নি
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-wide">{label}</p>To be decided
       </div>
     );
   const a = teams.find((t) => t.id === match.teamAId); const b = teams.find((t) => t.id === match.teamBId);
@@ -46,8 +46,8 @@ function TournamentDetail() {
   const t = data.tournaments.find((x) => x.id === id);
   if (!t) return (
     <div className="mx-auto max-w-5xl px-4 py-10">
-      <EmptyState title="Tournament পাওয়া যায়নি" hint="Link-টা ভুল হতে পারে, বা Guest data মুছে গেছে।"
-        action={<Link href="/tournaments" className={btnPrimary}>সব tournament দেখুন</Link>} />
+      <EmptyState title="Tournament not found" hint="The link may be wrong, or the guest data may have been cleared."
+        action={<Link href="/tournaments" className={btnPrimary}>View all tournaments</Link>} />
     </div>
   );
   const matches = data.matches.filter((m) => m.tournamentId === t.id);
@@ -96,7 +96,7 @@ function TournamentDetail() {
     <div className="mx-auto max-w-5xl px-4 py-8">
       <motion.div {...fadeUp}>
         <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-accent">
-          {t.format === "short" ? "Short pitch" : "Long pitch"} · {t.overs} overs · প্রতি দলে {t.playersPerSide} জন
+          {t.format === "short" ? "Short pitch" : "Long pitch"} · {t.overs} overs · {t.playersPerSide} players a side
         </p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight md:text-4xl">{t.name}</h1>
         <p className="mt-1.5 text-muted">{t.venue} · Bowling: {quotaSummary(t.format, t.overs, t.quota)}</p>
@@ -108,9 +108,9 @@ function TournamentDetail() {
         )}
         <div className="mt-5 flex flex-wrap gap-2.5">
           <Link href={`/create?tab=match&tournament=${t.id}`} className={btnPrimary}>
-            <PlusCircle size={18} /> এই tournament-এ match যোগ করুন
+            <PlusCircle size={18} /> Add a match to this tournament
           </Link>
-          <Link href="/rules" className={btnGhost}>খেলার নিয়ম</Link>
+          <Link href="/rules" className={btnGhost}>Match rules</Link>
         </div>
       </motion.div>
 
@@ -130,8 +130,8 @@ function TournamentDetail() {
           exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.22 }} className="py-6">
           {tab === "fixtures" && (
             matches.length === 0
-              ? <EmptyState title="এখনো কোনো match নেই" hint="প্রথম match যোগ করুন — fixture এখানেই দেখা যাবে।"
-                  action={<Link href={`/create?tab=match&tournament=${t.id}`} className={btnPrimary}>Match যোগ করুন</Link>} />
+              ? <EmptyState title="No matches yet" hint="Add the first match — fixtures will appear here."
+                  action={<Link href={`/create?tab=match&tournament=${t.id}`} className={btnPrimary}>Add match</Link>} />
               : <div className="grid gap-4 sm:grid-cols-2">
                   {matches.map((m, i) => <MatchCard key={m.id} match={m} teams={data.teams} index={i} />)}
                 </div>
@@ -175,7 +175,7 @@ function TournamentDetail() {
                   })}
                 </tbody>
               </table>
-              <p className="px-4 py-3 text-[12px] text-muted">জয় 2 point, tie 1 point। NRR-এ all out হলে পুরো over ধরা হয়।</p>
+              <p className="px-4 py-3 text-[12px] text-muted">Win = 2 points, tie = 1 point. For NRR, an all-out innings counts as the full overs.</p>
             </div>
           )}
 
@@ -197,24 +197,24 @@ function TournamentDetail() {
                       <TeamBadge team={champion} size={52} />
                       <p className="mt-2 font-extrabold">{champion.name}</p>
                     </motion.div>
-                  ) : <p className="mt-2 text-sm text-muted">Final শেষ হলেই জানা যাবে</p>}
+                  ) : <p className="mt-2 text-sm text-muted">Decided after the final</p>}
                 </div>
               </div>
               <div className="mt-6 flex flex-wrap gap-2.5">
                 {semis.length === 0 && league.length > 0 && (
                   <button onClick={makeKnockout} className={btnPrimary}>
-                    Points table-এর সেরা 4 দল নিয়ে semi-final বানান
+                    Create semi-finals from the top 4 teams
                   </button>
                 )}
                 {semis.length > 0 && !final && (
                   <button onClick={makeFinal} disabled={semis.filter((s) => s.status === "completed").length < 2}
                     className={btnPrimary}>
-                    Semi-final জয়ীদের নিয়ে Final বানান
+                    Create the final from the semi-final winners
                   </button>
                 )}
               </div>
               {semis.length === 0 && league.length === 0 && (
-                <EmptyState title="Knockout এখনো শুরু হয়নি" hint="আগে league match খেলুন, তারপর এখান থেকে semi-final বানানো যাবে।" />
+                <EmptyState title="Knockout stage has not started" hint="Play the league matches first, then create the semi-finals from here." />
               )}
             </div>
           )}

@@ -14,12 +14,12 @@ export default function Tournaments() {
         <h1 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight">
           <Trophy className="text-brand" /> Tournaments
         </h1>
-        <Link href="/create?tab=tournament" className={btnPrimary}><PlusCircle size={18} /> নতুন tournament</Link>
+        <Link href="/create?tab=tournament" className={btnPrimary}><PlusCircle size={18} /> New tournament</Link>
       </div>
       {data.tournaments.length === 0 ? (
-        <EmptyState title="কোনো tournament নেই"
-          hint="Long pitch হোক বা short pitch — preset বেছে এক মিনিটে বানিয়ে ফেলুন।"
-          action={<Link href="/create?tab=tournament" className={btnPrimary}>Tournament বানান</Link>} />
+        <EmptyState title="No tournaments yet"
+          hint="Long pitch or short pitch — pick a preset and create one in a minute."
+          action={<Link href="/create?tab=tournament" className={btnPrimary}>Create tournament</Link>} />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {data.tournaments.map((t, i) => {
@@ -38,13 +38,13 @@ export default function Tournaments() {
                     </span>
                   </div>
                   <p className="mt-1.5 text-sm text-muted">
-                    {t.teamIds.length} team · {t.overs} overs · প্রতি দলে {t.playersPerSide} জন
+                    {t.teamIds.length} team · {t.overs} overs · {t.playersPerSide} players a side
                   </p>
                   <p className="text-sm text-muted">{t.venue}</p>
                   <p className="mt-3 text-sm font-semibold">
                     {champ ? <span className="text-accent">Champion: {champ.name}</span>
-                      : liveCount ? <span className="text-live">{liveCount}টা match এখন live</span>
-                      : <span className="text-brand">{ms.filter((m) => m.status === "completed").length}/{ms.length} match শেষ</span>}
+                      : liveCount ? <span className="text-live">{liveCount} match live now</span>
+                      : <span className="text-brand">{ms.filter((m) => m.status === "completed").length}/{ms.length} matches played</span>}
                   </p>
                 </Link>
               </motion.div>

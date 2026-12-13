@@ -12,7 +12,7 @@ export interface Quota { normalMax: number; exceedCount: number; exceedMax: numb
 
 export interface Tournament {
   id: string; name: string; format: Format; overs: number; playersPerSide: number;
-  quota: Quota; teamIds: string[]; venue: string; createdAt: string; demo?: boolean;
+  quota: Quota; teamIds: string[]; venue: string; createdAt: string;
 }
 
 export interface Wicket { type: WicketType; batterId: string; fielder?: string }
@@ -55,7 +55,6 @@ export interface Match {
   battingFirstId?: string;
   innings: Innings[];
   result?: string; winnerId?: string;
-  demo?: boolean;
 }
 
 export interface AppData { teams: Team[]; tournaments: Tournament[]; matches: Match[] }

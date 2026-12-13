@@ -4,31 +4,31 @@ import { motion } from "framer-motion";
 import { fadeUp, btnPrimary } from "@/components/ui";
 
 const SECTIONS: [string, string[]][] = [
-  ["Long pitch — আন্তর্জাতিক নিয়ম", [
-    "সব নিয়ম আন্তর্জাতিক cricket-এর মতোই, কোনো বদল নেই।",
-    "No ball-এর পরের ball free hit — run out ছাড়া out হয় না।",
-    "Bowling quota automatic: একজন bowler সর্বোচ্চ মোট over-এর পাঁচ ভাগের এক ভাগ। 20 over-এ 4, 10 over-এ 2, 50 over-এ 10।",
-    "একজন bowler পরপর 2 over করতে পারবেন না।",
+  ["Long pitch — international rules", [
+    "Full international cricket rules, with no changes.",
+    "The ball after a no-ball is a free hit — only a run out can dismiss the batter.",
+    "Bowling quota is automatic: each bowler may bowl at most one fifth of the total overs. 4 in a 20-over match, 2 in 10 overs, 10 in 50 overs.",
+    "No bowler can bowl two overs in a row.",
   ]],
-  ["Short pitch — এলাকার নিয়ম", [
-    "নিয়ম প্রায় একই, শুধু দুটো পার্থক্য।",
-    "No ball-এর পরে free hit নেই।",
-    "Legal ball-এ 6 মারলেই batter OUT — ওই ball-এ কোনো run যোগ হবে না, wicket পড়বে। (No ball-এ 6 মারলে out নয়, run গণনা হবে।)",
-    "Bowling quota admin নিজে ঠিক করেন: সাধারণভাবে একজন সর্বোচ্চ কয় over, কয়জন তার বেশি করতে পারবেন, আর তাঁরা সর্বোচ্চ কয় over পর্যন্ত। যেমন 8 over-এ একজন 3, বাকিরা সর্বোচ্চ 2; 10 over-এ দুজন 3 করে; 12 over-এ একজন 4, বাকিরা সর্বোচ্চ 3।",
-    "Match শুরু হয়ে গেলে quota আর বদলানো যায় না। Quota শেষ হলে system ওই bowler-কে আর select করতেই দেবে না।",
+  ["Short pitch — local rules", [
+    "Almost the same rules, with two differences.",
+    "No free hit after a no-ball.",
+    "Hitting a six off a legal ball means the batter is OUT — no runs are added and the wicket falls. (A six off a no-ball is not out; the runs count.)",
+    "The admin sets the bowling quota: the normal max per bowler, how many bowlers may exceed it, and up to how many overs. For example, in 8 overs one bowler may bowl 3 and the rest at most 2; in 10 overs two bowlers may bowl 3; in 12 overs one may bowl 4 and the rest at most 3.",
+    "The quota is locked once the match starts. When a bowler is out of quota, the system will not let you select them.",
   ]],
-  ["দুই ধরনের খেলাতেই", [
-    "Wide আর no ball legal ball নয় — over শেষ হতে 6টা legal ball লাগবে।",
-    "একজন bowler পরপর 2 over করতে পারবেন না।",
-    "Points table: জয় 2 point, tie 1 point। NRR-এ all out হলে পুরো over খেলেছে ধরা হয়।",
-    "ভুল ball দিলে undo করে ঠিক করা যায়।",
+  ["In both formats", [
+    "Wides and no-balls are not legal balls — an over needs 6 legal balls.",
+    "No bowler can bowl two overs in a row.",
+    "Points table: win = 2 points, tie = 1 point. For NRR, an all-out innings counts as the full overs.",
+    "Scored a ball by mistake? Undo it and fix it.",
   ]],
-  ["Guest mode আর Supervisor login", [
-    "Guest (login ছাড়া): সবকিছু চলবে — tournament, match, scoring। কিন্তু data থাকবে শুধু এই browser-এ, অন্য কেউ live score দেখতে পারবে না।",
-    "Supervisor login (phase 2-তে আসছে): যিনি tournament বানাবেন তিনি owner — পূর্ণ control তাঁর হাতে, scorer তিনিই ঠিক করে দেবেন। Data যাবে cloud-এ, public live link-এ সবাই score দেখতে পারবে, record থাকবে স্থায়ীভাবে।",
-    "Opponent team link খুলে login করলে live score দেখতে পারবেন, কিন্তু score বদলাতে পারবেন না — owner scorer-এর অনুমতি দিলেই কেবল পারবেন। এক সময়ে একজন scorer-ই ball entry দিতে পারবেন, যাতে দুই দিক থেকে একই ball দুবার না ওঠে।",
-    "Public viewer-দের login লাগবে না — link থাকলেই live score দেখা যাবে।",
-    "Guest data আর account data কখনো নিজে নিজে মিশবে না। পরে login করলে guest tournament account-এ import করার option আলাদাভাবে দেওয়া হবে।",
+  ["Guest mode and supervisor login", [
+    "Guest (no login): everything works — tournaments, matches, scoring. But data stays in this browser only, and nobody else can see the live score.",
+    "Supervisor login (coming in phase 2): whoever creates a tournament is its owner, with full control, and appoints the scorer. Data goes to the cloud, everyone can follow the public live link, and records are permanent.",
+    "The opposing team can open the link and log in to watch the live score, but cannot change it unless the owner grants scorer permission. Only one scorer enters balls at a time, so the same ball is never recorded twice.",
+    "Public viewers need no login — the link is enough to watch live.",
+    "Guest data and account data never merge on their own. After logging in, you will get a separate option to import guest tournaments into your account.",
   ]],
 ];
 
@@ -36,8 +36,8 @@ export default function Rules() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <motion.div {...fadeUp}>
-        <h1 className="text-3xl font-extrabold tracking-tight">খেলার নিয়ম</h1>
-        <p className="mt-1.5 text-muted">Match বানানোর সময় long pitch না short pitch বেছে নিলেই system ওই নিয়মেই হিসাব রাখবে।</p>
+        <h1 className="text-3xl font-extrabold tracking-tight">Match rules</h1>
+        <p className="mt-1.5 text-muted">Pick long pitch or short pitch when creating a match, and the system scores by those rules.</p>
       </motion.div>
       <div className="mt-7 space-y-4">
         {SECTIONS.map(([title, points], i) => (
@@ -54,7 +54,7 @@ export default function Rules() {
           </motion.section>
         ))}
       </div>
-      <Link href="/create" className={`${btnPrimary} mt-7 min-h-14 w-full text-lg`}>খেলা শুরু করুন</Link>
+      <Link href="/create" className={`${btnPrimary} mt-7 min-h-14 w-full text-lg`}>Start match</Link>
     </div>
   );
 }

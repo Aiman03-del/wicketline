@@ -44,7 +44,7 @@ function Scorer() {
   if (!data) return <LoadingSkeleton />;
   if (!match || !teamA || !teamB) return (
     <div className="mx-auto max-w-5xl px-4 py-10">
-      <EmptyState title="Match পাওয়া যায়নি" action={<Link href="/" className={btnPrimary}>Home-এ যান</Link>} />
+      <EmptyState title="Match not found" action={<Link href="/" className={btnPrimary}>Go home</Link>} />
     </div>
   );
 
@@ -69,7 +69,7 @@ function Scorer() {
       bowler: bowling.players[bowling.players.length - 1]?.id,
     };
     if (!s.striker || !s.nonStriker || !s.bowler || s.striker === s.nonStriker) {
-      setError("দুই batter আলাদা হতে হবে, আর bowler বেছে নিন।"); return;
+      setError("Pick two different batters and a bowler."); return;
     }
     const fresh = newInnings(batting.id, bowling.id);
     fresh.started = true; fresh.strikerId = s.striker; fresh.nonStrikerId = s.nonStriker;
@@ -97,7 +97,7 @@ function Scorer() {
     saveMatch(next);
     if (res.event === "four") flashEvent("FOUR!");
     else if (res.event === "six") flashEvent("SIX!");
-    else if (res.event === "sixout") flashEvent("6 মেরে OUT!");
+    else if (res.event === "sixout") flashEvent("OUT — hit a six!");
     else if (res.event === "wicket") flashEvent("WICKET!");
     if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(res.event ? 60 : 12);
   };
@@ -144,17 +144,17 @@ function Scorer() {
           <ChevronLeft size={16} /> Match centre
         </Link>
         <h1 className="text-3xl font-extrabold tracking-tight">
-          {needsFirstInnings ? "খেলা শুরু করুন" : "দ্বিতীয় innings শুরু করুন"}
+          {needsFirstInnings ? "Start match" : "Start second innings"}
         </h1>
         {needsSecondInnings && (
           <p className="mt-2 text-muted">
             Target <b className="text-ink">{summarise(match.innings[0]).runs + 1}</b> —{" "}
-            {battingOptions[0].name}-কে {match.overs} over-এ করতে হবে।
+            {battingOptions[0].name} needs {match.overs} overs.
           </p>
         )}
         {needsFirstInnings && (
           <>
-            <p className="mt-4 text-[13px] font-bold text-muted">আগে batting করবে কে?</p>
+            <p className="mt-4 text-[13px] font-bold text-muted">Who bats first?</p>
             <div className="mt-2 grid grid-cols-2 gap-3">
               {battingOptions.map((team) => (
                 <button key={team.id}
@@ -171,19 +171,19 @@ function Scorer() {
           </>
         )}
         <div className="mt-5 space-y-4">
-          {picker("Striker (প্রথম ball খেলবেন)", batting, sel.striker, "striker")}
+          {picker("Striker (faces the first ball)", batting, sel.striker, "striker")}
           {picker("Non-striker", batting, sel.nonStriker, "nonStriker")}
-          {picker("প্রথম over-এর bowler", bowling, sel.bowler, "bowler")}
+          {picker("Bowler for the first over", bowling, sel.bowler, "bowler")}
         </div>
         {error && <p className="mt-3 rounded-xl bg-live/10 px-4 py-3 text-sm font-bold text-live">{error}</p>}
         <button onClick={() => { setSetup(sel); startInnings(batting, bowling); }}
           className={`${btnPrimary} mt-6 min-h-14 w-full text-lg`}>
-          Innings শুরু করুন
+          Start innings
         </button>
         <p className="mt-3 text-center text-[13px] text-muted">
           {match.format === "short"
-            ? "Short pitch: no ball-এ free hit নেই, 6 মারলেই batter out।"
-            : "Long pitch: আন্তর্জাতিক নিয়ম, no ball-এর পর free hit।"}
+            ? "Short pitch: no free hit after a no-ball, and hitting a six means the batter is out."
+            : "Long pitch: international rules, with a free hit after a no-ball."}
         </p>
       </div>
     );
@@ -226,7 +226,7 @@ function Scorer() {
           <div className="min-w-0 flex-1">
             <p className="truncate font-extrabold">{batTeam.name}</p>
             <p className="text-sm text-muted">
-              {target ? `Target ${target} · দরকার ${Math.max(0, target - summary.runs)} run / ${ballsLeft} ball`
+              {target ? `Target ${target} · Need ${Math.max(0, target - summary.runs)} runs off ${ballsLeft} ball`
                 : `CRR ${summary.crr}`}
             </p>
           </div>
@@ -252,7 +252,7 @@ function Scorer() {
               </span>
               {inn.currentBowlerId && (
                 <span className="whitespace-nowrap rounded-full bg-surface2 px-2 py-0.5 text-[11px] font-extrabold text-brand">
-                  আরো {Math.max(0, bowlerEligibility(inn, inn.currentBowlerId, match.quota).remaining - 1)} ov বাকি
+                  {Math.max(0, bowlerEligibility(inn, inn.currentBowlerId, match.quota).remaining - 1)} ov left
                 </span>
               )}
             </span>
@@ -272,7 +272,7 @@ function Scorer() {
       {/* Next-batter picker */}
       {inn.awaitingBatter && !inn.completed && (
         <section className="mt-4 rounded-3xl border-2 border-brand/40 bg-surface p-4">
-          <h2 className="mb-3 text-lg font-extrabold">নতুন batter কে আসবেন?</h2>
+          <h2 className="mb-3 text-lg font-extrabold">Who is the next batter?</h2>
           <div className="grid gap-2">
             {availableBatters.map((p) => (
               <button key={p.id} onClick={() => {
@@ -285,7 +285,7 @@ function Scorer() {
                 {p.name}<span className="text-sm font-medium text-muted">{p.role}</span>
               </button>
             ))}
-            {availableBatters.length === 0 && <p className="text-muted">আর কোনো batter বাকি নেই।</p>}
+            {availableBatters.length === 0 && <p className="text-muted">No batters left.</p>}
           </div>
         </section>
       )}
@@ -293,8 +293,8 @@ function Scorer() {
       {/* Next-bowler picker with quota */}
       {inn.awaitingBowler && !inn.completed && !inn.awaitingBatter && (
         <section className="mt-4 rounded-3xl border-2 border-brand/40 bg-surface p-4">
-          <h2 className="mb-1 text-lg font-extrabold">পরের over কে করবেন?</h2>
-          <p className="mb-3 text-[13px] text-muted">Quota শেষ হলে বা আগের over করে থাকলে নামটা বন্ধ থাকবে।</p>
+          <h2 className="mb-1 text-lg font-extrabold">Who bowls the next over?</h2>
+          <p className="mb-3 text-[13px] text-muted">Bowlers who are out of quota or bowled the previous over are disabled.</p>
           <div className="grid gap-2">
             {bowlTeam.players.map((p) => {
               const e = bowlerEligibility(inn, p.id, match.quota);
@@ -311,7 +311,7 @@ function Scorer() {
                       {card.overs} ov · {card.runs} run · {card.wickets} wicket</span>}
                   </span>
                   <span className={`shrink-0 text-right text-[12px] font-bold ${e.ok ? "text-good" : "text-live"}`}>
-                    {e.ok ? `আরো ${e.remaining} over পারবেন` : e.reason}
+                    {e.ok ? `${e.remaining} overs left` : e.reason}
                   </span>
                 </button>
               );
@@ -323,12 +323,12 @@ function Scorer() {
       {inn.completed && (
         <section className="mt-4 rounded-3xl border border-line bg-surface p-5 text-center">
           <h2 className="text-xl font-extrabold">
-            {match.status === "completed" ? match.result : "Innings শেষ"}
+            {match.status === "completed" ? match.result : "Innings complete"}
           </h2>
           <p className="mt-1 text-muted">{batTeam.name} {summary.runs}/{summary.wickets} ({summary.oversText} overs)</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2.5">
-            <Link href={`/match?id=${match.id}`} className={btnPrimary}>Full scorecard দেখুন</Link>
-            <button onClick={undo} className={btnGhost}><Undo2 size={17} /> শেষ ball undo</button>
+            <Link href={`/match?id=${match.id}`} className={btnPrimary}>View full scorecard</Link>
+            <button onClick={undo} className={btnGhost}><Undo2 size={17} /> Undo last ball</button>
           </div>
         </section>
       )}
@@ -340,7 +340,7 @@ function Scorer() {
           {extraMode && (
             <p className="mb-2 rounded-xl bg-accent/15 px-4 py-2.5 text-center text-sm font-extrabold text-accent">
               {extraMode === "wide" ? "Wide" : extraMode === "noball" ? "No ball" : extraMode === "bye" ? "Bye" : "Leg bye"}
-              {" "}— এবার run-এর সংখ্যায় tap করুন
+              {" "}— now tap the number of runs
             </p>
           )}
           <div className="mb-2 flex items-baseline justify-between">
@@ -401,10 +401,10 @@ function Scorer() {
               [ni.strikerId, ni.nonStrikerId] = [ni.nonStrikerId, ni.strikerId];
               saveMatch(next);
             }} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 text-sm font-bold text-muted transition hover:text-brand">
-            <ArrowLeftRight size={15} /> Striker বদলান (ভুল হলে)
+            <ArrowLeftRight size={15} /> Swap striker (if wrong)
           </button>
           <p className="mt-3 text-center text-[12px] text-muted">
-            Wide / No ball / Bye হলে আগে ওই button, তারপর run-এর সংখ্যা।
+            For a wide, no-ball or bye, tap that button first, then the runs.
           </p>
         </section>
       )}
@@ -415,19 +415,19 @@ function Scorer() {
           <motion.div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             onClick={() => setWicketOpen(false)}>
-            <motion.div role="dialog" aria-label="কীভাবে out হলেন"
+            <motion.div role="dialog" aria-label="How was the batter out"
               initial={{ y: 60 }} animate={{ y: 0 }} exit={{ y: 60 }}
               transition={{ type: "spring", stiffness: 340, damping: 32 }}
               className="w-full max-w-md rounded-t-3xl bg-surface p-5 sm:rounded-3xl"
               onClick={(e) => e.stopPropagation()}>
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-lg font-extrabold">কীভাবে out হলেন?</h2>
-                <button onClick={() => setWicketOpen(false)} aria-label="বন্ধ করুন"
+                <h2 className="text-lg font-extrabold">How was the batter out?</h2>
+                <button onClick={() => setWicketOpen(false)} aria-label="Close"
                   className="flex h-9 w-9 items-center justify-center rounded-full bg-surface2"><X size={18} /></button>
               </div>
               {inn.nextFreeHit && (
                 <p className="mb-3 rounded-xl bg-accent/15 px-3 py-2 text-sm font-bold text-accent">
-                  Free hit চলছে — শুধু run out-ই হতে পারে।
+                  Free hit in play — only a run out is possible.
                 </p>
               )}
               <div className="grid grid-cols-2 gap-2.5">
@@ -441,7 +441,7 @@ function Scorer() {
               </div>
               <div className="mt-4 rounded-2xl bg-surface2 p-4">
                 <p className="font-extrabold">Run out</p>
-                <p className="mt-2 text-[13px] font-bold text-muted">কে out?</p>
+                <p className="mt-2 text-[13px] font-bold text-muted">Who is out?</p>
                 <div className="mt-1.5 grid grid-cols-2 gap-2">
                   {(["striker", "nonStriker"] as const).map((who) => (
                     <button key={who} onClick={() => setRunOutWho(who)}
@@ -451,7 +451,7 @@ function Scorer() {
                     </button>
                   ))}
                 </div>
-                <p className="mt-3 text-[13px] font-bold text-muted">Out হওয়ার আগে কয় run সম্পূর্ণ হয়েছে?</p>
+                <p className="mt-3 text-[13px] font-bold text-muted">How many runs were completed before the run out?</p>
                 <div className="mt-1.5 grid grid-cols-4 gap-2">
                   {[0, 1, 2, 3].map((r) => (
                     <button key={r} onClick={() => setRunOutRuns(r)}
@@ -461,7 +461,7 @@ function Scorer() {
                 </div>
                 <button onClick={() => deliver({ runs: runOutRuns, wicketType: "runout", outBatter: runOutWho })}
                   className="mt-3 min-h-13 w-full rounded-xl bg-live py-3.5 font-extrabold text-white active:scale-[0.98]">
-                  Run out confirm করুন
+                  Confirm run out
                 </button>
               </div>
             </motion.div>

@@ -99,9 +99,9 @@ export function MatchCard({ match, teams, index = 0 }: { match: Match; teams: Te
           {match.status === "completed" ? match.result
             : match.status === "live" && liveSummary
               ? target && match.innings.length === 2
-                ? `Target ${target} · দরকার ${Math.max(0, target - liveSummary.runs)} run, বাকি ${match.overs * 6 - liveSummary.legalBalls} ball`
+                ? `Target ${target} · Need ${Math.max(0, target - liveSummary.runs)} runs off ${match.overs * 6 - liveSummary.legalBalls} ball`
                 : `CRR ${liveSummary.crr}`
-              : "খেলা এখনো শুরু হয়নি"}
+              : "Match not started yet"}
         </p>
       </Link>
     </motion.div>

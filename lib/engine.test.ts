@@ -75,7 +75,7 @@ describe("short-pitch custom quota", () => {
   it("blocks consecutive overs", () => {
     const inn = innWith({ b1: 1 }, "b1");
     const e = bowlerEligibility(inn, "b1", q8);
-    expect(e.ok).toBe(false); expect(e.reason).toContain("পরপর");
+    expect(e.ok).toBe(false); expect(e.reason).toContain("in a row");
   });
 });
 

@@ -60,7 +60,7 @@ export class LocalGuestAdapter implements StorageAdapter {
 export class SupabaseCloudAdapter implements CloudAdapter {
   mode = "cloud" as const;
   private notReady(): never {
-    throw new Error("Cloud sync (Supabase) phase 2-তে আসছে — এখনো চালু হয়নি।");
+    throw new Error("Cloud sync (Supabase) arrives in phase 2 — not available yet.");
   }
   async load(): Promise<AppData | null> { return this.notReady(); }
   async save(): Promise<void> { this.notReady(); }

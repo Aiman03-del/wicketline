@@ -27,7 +27,7 @@ export function Logo() {
 const NAV = [
   { href: "/", label: "Home", icon: Home },
   { href: "/tournaments", label: "Tournaments", icon: Trophy },
-  { href: "/create", label: "নতুন খেলা", icon: PlusCircle },
+  { href: "/create", label: "New match", icon: PlusCircle },
 ];
 
 export function Header() {
@@ -56,9 +56,9 @@ export function Header() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <span title="Guest mode: data শুধু এই browser-এ থাকে"
+            <span title="Guest mode: data stays in this browser only"
               className="hidden rounded-full border border-[#f3e9d7]/30 px-2.5 py-1 text-[11px] font-bold text-[#f3e9d7]/85 sm:block">
-              {mode === "guest" ? "Guest mode · এই device-এই" : "Cloud"}
+              {mode === "guest" ? "Guest mode · this device only" : "Cloud"}
             </span>
             <button onClick={() => setLoginOpen(true)}
               className="flex min-h-10 items-center gap-1.5 rounded-xl border border-[#f3e9d7]/30 px-3 text-sm font-bold text-[#fffaf0] transition hover:bg-white/10">
@@ -90,36 +90,36 @@ export function Header() {
           <motion.div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             onClick={() => setLoginOpen(false)}>
-            <motion.div role="dialog" aria-label="Login সম্পর্কে"
+            <motion.div role="dialog" aria-label="About login"
               initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}
               transition={{ type: "spring", stiffness: 320, damping: 30 }}
               className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-6 sm:rounded-3xl"
               onClick={(e) => e.stopPropagation()}>
               <div className="mb-1 flex items-start justify-between">
-                <h2 className="text-xl font-extrabold">Login শীঘ্রই আসছে</h2>
-                <button onClick={() => setLoginOpen(false)} aria-label="বন্ধ করুন"
+                <h2 className="text-xl font-extrabold">Login is coming soon</h2>
+                <button onClick={() => setLoginOpen(false)} aria-label="Close"
                   className="flex h-9 w-9 items-center justify-center rounded-full bg-surface2"><X size={18} /></button>
               </div>
               <p className="text-sm leading-relaxed text-muted">
-                এখন আপনি <b className="text-ink">Guest mode</b>-এ আছেন — সবকিছু চলবে, কিন্তু data থাকবে শুধু
-                এই browser-এ। অন্য কেউ live score দেখতে পারবে না।
+                You are in <b className="text-ink">guest mode</b> — everything works, but data stays only in
+                this browser. Nobody else can see the live score.
               </p>
               <div className="mt-4 space-y-3 text-sm leading-relaxed">
-                <p><b>Supervisor login (phase 2)</b> এলে tournament যিনি বানাবেন তিনি হবেন owner — পূর্ণ control
-                  তাঁর হাতে, scorer তিনিই ঠিক করে দেবেন। Data যাবে cloud-এ, public live link-এ সবাই score দেখতে
-                  পারবে, record থাকবে স্থায়ীভাবে।</p>
+                <p>With <b>supervisor login (phase 2)</b>, whoever creates a tournament becomes its owner, with full control
+                  and appoints the scorer. Data goes to the cloud, everyone can follow the public live link,
+                  and records are permanent.</p>
                 <ul className="space-y-1.5 rounded-2xl bg-surface2 p-4">
-                  <li><b>Owner / Supervisor</b> — সব control</li>
-                  <li><b>Appointed Scorer</b> — ball entry দেবেন (এক সময়ে একজনই)</li>
-                  <li><b>Opponent team</b> — link + login দিয়ে live দেখবেন, score বদলাতে পারবেন না</li>
-                  <li><b>Public viewer</b> — link থাকলেই live দেখা যাবে, login লাগবে না</li>
+                  <li><b>Owner / Supervisor</b> — full control</li>
+                  <li><b>Appointed Scorer</b> — enters balls (one at a time)</li>
+                  <li><b>Opponent team</b> — watches live via link + login, cannot change the score</li>
+                  <li><b>Public viewer</b> — watches live with the link, no login needed</li>
                 </ul>
-                <p className="text-muted">Guest অবস্থায় বানানো tournament পরে login করলে আলাদাভাবে
-                  account-এ import করার option দেওয়া হবে — দুই data কখনো নিজে নিজে মিশবে না।</p>
+                <p className="text-muted">Tournaments created as a guest can later be imported into your account
+                  after you log in — the two sets of data never merge on their own.</p>
               </div>
               <button onClick={() => setLoginOpen(false)}
                 className="mt-5 flex min-h-12 w-full items-center justify-center rounded-xl bg-brand font-bold text-white">
-                বুঝেছি, Guest হিসেবেই চালাই
+                Got it, continue as guest
               </button>
             </motion.div>
           </motion.div>

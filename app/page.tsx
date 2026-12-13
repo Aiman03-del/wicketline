@@ -17,21 +17,21 @@ export default function Home() {
       <motion.section {...fadeUp} className="py-8 md:py-12">
         <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-accent">Long pitch · Short pitch</p>
         <h1 className="mt-2 max-w-2xl text-4xl font-extrabold leading-[1.08] tracking-tight md:text-5xl">
-          মাঠের খেলা, এখন live scoreboard-এ।
+          Every match, live on the scoreboard.
         </h1>
         <p className="mt-3 max-w-xl text-[16px] leading-relaxed text-muted">
-          Tournament বানান, fixture সাজান, phone থেকে এক tap-এ ball-by-ball score দিন।
-          Points table, NRR আর knockout bracket — হিসাব সব automatic।
+          Create a tournament, set up fixtures, and score ball by ball from your phone with one tap.
+          Points table, NRR and knockout bracket — every calculation is automatic.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/create" className={btnPrimary}><Play size={18} /> নতুন খেলা শুরু করুন</Link>
-          <Link href="/tournaments" className={btnGhost}><Trophy size={17} /> Tournaments দেখুন</Link>
+          <Link href="/create" className={btnPrimary}><Play size={18} /> Start a match</Link>
+          <Link href="/create?tab=tournament" className={btnGhost}><Trophy size={17} /> Create tournament</Link>
         </div>
         <div className="mt-8 grid gap-3 sm:grid-cols-3">
           {[
-            ["1 · Tournament বানান", "Long না short pitch, কয় over — preset থেকে বেছে নিন।"],
-            ["2 · Team ও fixture", "Team যোগ করলেই fixture আর points table তৈরি।"],
-            ["3 · Score দিন", "বড় বড় button, এক হাতে — run, wicket, wide সব এক tap-এ।"],
+            ["1 · Create a tournament", "Long or short pitch, how many overs — pick from presets."],
+            ["2 · Teams and fixtures", "Add teams and the fixtures and points table build themselves."],
+            ["3 · Score the match", "Big one-thumb buttons — runs, wickets and wides in a single tap."],
           ].map(([t, d]) => (
             <div key={t} className="rounded-2xl border border-line bg-surface p-4">
               <p className="font-bold">{t}</p><p className="mt-1 text-sm text-muted">{d}</p>
@@ -43,7 +43,7 @@ export default function Home() {
       {live.length > 0 && (
         <section className="pb-8">
           <h2 className="mb-3 flex items-center gap-2 text-xl font-extrabold">
-            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-live" /> এখন live
+            <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-live" /> Live now
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
             {live.map((m, i) => <MatchCard key={m.id} match={m} teams={data.teams} index={i} />)}
@@ -55,13 +55,13 @@ export default function Home() {
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-xl font-extrabold">Tournaments</h2>
           <Link href="/tournaments" className="flex items-center gap-1 text-sm font-bold text-brand">
-            সব দেখুন <ArrowRight size={15} />
+            View all <ArrowRight size={15} />
           </Link>
         </div>
         {data.tournaments.length === 0 ? (
-          <EmptyState title="এখনো কোনো tournament নেই"
-            hint="প্রথম tournament বানাতে এক মিনিটও লাগবে না।"
-            action={<Link href="/create" className={btnPrimary}>Tournament বানান</Link>} />
+          <EmptyState title="No tournaments yet"
+            hint="Create your first tournament in under a minute."
+            action={<Link href="/create?tab=tournament" className={btnPrimary}>Create tournament</Link>} />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">
             {data.tournaments.map((t, i) => {
@@ -79,11 +79,11 @@ export default function Home() {
                       </span>
                     </div>
                     <p className="mt-1.5 text-sm text-muted">
-                      {t.teamIds.length} team · {t.overs} overs · {t.playersPerSide} জন করে · {t.venue}
+                      {t.teamIds.length} team · {t.overs} overs · {t.playersPerSide} players a side · {t.venue}
                     </p>
                     <p className="mt-3 text-sm font-semibold text-brand">
                       {champ ? `Champion: ${champ.name}` :
-                        `${ms.filter((m) => m.status === "completed").length}/${ms.length} match শেষ`}
+                        `${ms.filter((m) => m.status === "completed").length}/${ms.length} matches played`}
                     </p>
                   </Link>
                 </motion.div>
@@ -95,7 +95,7 @@ export default function Home() {
 
       {upcoming.length > 0 && (
         <section className="pb-8">
-          <h2 className="mb-3 text-xl font-extrabold">সামনের খেলা</h2>
+          <h2 className="mb-3 text-xl font-extrabold">Upcoming matches</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             {upcoming.map((m, i) => <MatchCard key={m.id} match={m} teams={data.teams} index={i} />)}
           </div>
@@ -105,7 +105,7 @@ export default function Home() {
       {results.length > 0 && (
         <section className="pb-4">
           <h2 className="mb-3 flex items-center gap-2 text-xl font-extrabold">
-            <ClipboardList size={20} className="text-brand" /> সাম্প্রতিক result
+            <ClipboardList size={20} className="text-brand" /> Recent results
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
             {results.map((m, i) => <MatchCard key={m.id} match={m} teams={data.teams} index={i} />)}
