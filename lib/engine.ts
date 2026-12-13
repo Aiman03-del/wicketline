@@ -1,6 +1,42 @@
 import type { Ball, ExtraType, Format, Innings, Match, Quota, Team, WicketType } from "./types";
 import { uid } from "./types";
 
+/* ---------------- Overs limits ---------------- */
+
+/** Maximum match length by format: short pitch 20 overs, long pitch 50. */
+export const MAX_OVERS: Record<Format, number> = { short: 20, long: 50 };
+
+export const formatLabel = (format: Format) => (format === "short" ? "Short pitch" : "Long pitch");
+
+/** Preset match lengths offered for a format — never above its cap. */
+export function overPresets(format: Format): number[] {
+  return [5, 8, 10, 12, 15, 20, 50].filter((o) => o <= MAX_OVERS[format]);
+}
+
+/** Clamp an overs selection into a format's allowed range (1..cap).
+ *  Used when switching format with a longer match selected. */
+export function clampOvers(format: Format, overs: number): number {
+  return Math.max(1, Math.min(MAX_OVERS[format], Math.round(overs) || 1));
+}
+
+export type CustomOversParse =
+  | { status: "empty" }
+  | { status: "ok"; overs: number }
+  | { status: "error"; error: string };
+
+/** Parse the custom-overs text field. The field starts empty; typing "7"
+ *  means exactly 7. Empty = no custom selection. */
+export function parseCustomOvers(format: Format, raw: string): CustomOversParse {
+  const text = raw.trim();
+  if (text === "") return { status: "empty" };
+  if (!/^\d+$/.test(text)) return { status: "error", error: "Enter overs as a number." };
+  const overs = Number(text);
+  if (overs < 1) return { status: "error", error: "Minimum 1 over." };
+  if (overs > MAX_OVERS[format])
+    return { status: "error", error: `${formatLabel(format)}: maximum ${MAX_OVERS[format]} overs` };
+  return { status: "ok", overs };
+}
+
 /* ---------------- Quota ---------------- */
 
 /** Long pitch: international pattern — a bowler may bowl at most ceil(overs/5).
@@ -73,11 +109,16 @@ export function patternOptions(overs: number): PatternOption[] {
     description: patternDescription(recQuota), recommended: true,
   }];
   const seen = new Set([rec.join("-")]);
+  const quotaKey = (q: Quota) => `${q.normalMax}/${q.exceedCount}/${q.exceedMax}`;
+  const seenQuotas = new Set([quotaKey(recQuota)]);
   const add = (pattern: number[], label: string) => {
     const key = pattern.join("-");
     if (seen.has(key) || pattern.reduce((a, b) => a + b, 0) !== overs) return;
-    seen.add(key);
     const quota = quotaFromPattern(pattern);
+    // Two distributions can enforce identical caps (e.g. 3-2-2 and 3-2-1-1);
+    // offering both would make the selected card ambiguous, so skip dupes.
+    if (seenQuotas.has(quotaKey(quota))) return;
+    seen.add(key); seenQuotas.add(quotaKey(quota));
     options.push({ pattern, quota, label, description: patternDescription(quota) });
   };
   // More bowlers share the overs: split one bowler's share in two.
@@ -457,4 +498,82 @@ export function pointsTable(matches: Match[], teamIds: string[]): TableRow[] {
   for (const r of rows.values())
     r.nrr = +(((r.oversFor ? r.runsFor / r.oversFor : 0) - (r.oversAgainst ? r.runsAgainst / r.oversAgainst : 0))).toFixed(3);
   return [...rows.values()].sort((x, y) => y.points - x.points || y.nrr - x.nrr || y.won - x.won);
+}
+
+/* ---------------- Creation flow helpers ---------------- */
+
+/** Fill a squad list to `playersPerSide`: names given beforehand are kept,
+ *  blanks/skipped slots become Player 1, Player 2, Player 3... */
+export function squadNames(names: (string | undefined)[], playersPerSide: number): string[] {
+  return Array.from({ length: playersPerSide }, (_, i) => {
+    const name = names[i]?.trim();
+    return name ? name : `Player ${i + 1}`;
+  });
+}
+
+/** Who bats first, from the toss: winner chooses to bat or bowl. */
+export function tossBattingFirst(
+  teamAId: string, teamBId: string, winnerId: string, decision: "bat" | "bowl"
+): string {
+  if (decision === "bat") return winnerId;
+  return winnerId === teamAId ? teamBId : teamAId;
+}
+
+export type BallOverlayKind =
+  | "runs" | "four" | "six" | "wicket" | "sixout" | "wide" | "noball"
+  | "bye" | "legbye" | "innings" | "result";
+
+export interface BallOverlay { kind: BallOverlayKind; title: string; subtitle?: string }
+
+/** Big on-screen announcement for a delivery. Every ball gets one EXCEPT a
+ *  dot ball (legal, no runs, no wicket), which returns null. */
+export function ballOverlay(
+  format: Format,
+  input: DeliveryInput,
+  opts: { inningsCompleted?: boolean; resultText?: string } = {}
+): BallOverlay | null {
+  const sixOut = format === "short" && !input.extraType && input.runs === 6 && !input.wicketType;
+  const endNote = opts.resultText
+    ? opts.resultText
+    : opts.inningsCompleted ? "Innings complete" : undefined;
+
+  if (sixOut)
+    return { kind: "sixout", title: "OUT!", subtitle: endNote ?? "Hit a six — out in short pitch" };
+  if (input.wicketType) {
+    const how = input.wicketType === "runout" ? "Run out"
+      : input.wicketType === "caught" ? "Caught"
+      : input.wicketType === "bowled" ? "Bowled"
+      : input.wicketType === "lbw" ? "LBW"
+      : input.wicketType === "stumped" ? "Stumped"
+      : input.wicketType === "hitwicket" ? "Hit wicket" : "Out";
+    return { kind: "wicket", title: "OUT!", subtitle: endNote ?? how };
+  }
+  if (input.extraType === "wide")
+    return { kind: "wide", title: "WIDE", subtitle: "Extra run · ball again" };
+  if (input.extraType === "noball")
+    return {
+      kind: "noball", title: "NO BALL",
+      subtitle: format === "long"
+        ? "Free hit next ball"
+        : "Extra run · ball again",
+    };
+  if (input.extraType === "bye" || input.extraType === "legbye") {
+    if (input.runs === 0) return null;
+    return {
+      kind: input.extraType,
+      title: input.extraType === "bye" ? "BYE" : "LEG BYE",
+      subtitle: `${input.runs} run${input.runs === 1 ? "" : "s"}`,
+    };
+  }
+  if (input.runs === 0) return null; // dot ball — no overlay at all
+  if (opts.resultText) return { kind: "result", title: "RESULT", subtitle: opts.resultText };
+  if (opts.inningsCompleted && input.runs < 4)
+    return { kind: "innings", title: "INNINGS COMPLETE", subtitle: undefined };
+  if (input.runs === 4) return { kind: "four", title: "FOUR!", subtitle: endNote ?? "Cracked through the covers" };
+  if (input.runs === 6) return { kind: "six", title: "SIX!", subtitle: endNote ?? "Into the crowd — huge hit" };
+  return {
+    kind: "runs",
+    title: input.runs === 1 ? "1 RUN" : `${input.runs} RUNS`,
+    subtitle: endNote ?? (input.runs >= 2 ? "Great running between the wickets" : undefined),
+  };
 }

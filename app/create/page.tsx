@@ -1,15 +1,17 @@
 "use client";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Download, Play, Trash2, Upload } from "lucide-react";
+import { Check, Download, Play, SkipForward, Trash2, Upload } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { patternOptions, quotaFor, quotaSummary, suggestedShortQuota } from "@/lib/engine";
+import {
+  clampOvers, formatLabel, MAX_OVERS, overPresets, parseCustomOvers,
+  patternOptions, quotaFor, quotaSummary, squadNames, suggestedShortQuota, tossBattingFirst,
+} from "@/lib/engine";
 import type { Format, Match, Quota, Team, Tournament } from "@/lib/types";
 import { uid } from "@/lib/types";
 import { inputCls, labelCls, LoadingSkeleton, btnGhost, btnPrimary } from "@/components/ui";
 
-const OVER_PRESETS = [5, 8, 10, 12, 15, 20, 50];
 const COLORS = ["#14532d", "#7c2d12", "#1e3a5f", "#713f12", "#581c87", "#831843", "#0f766e", "#374151"];
 
 const suggestQuota = suggestedShortQuota;
@@ -32,24 +34,34 @@ function FormatPicker({ value, onChange }: { value: Format; onChange: (f: Format
   );
 }
 
-function OversPicker({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+function OversPicker({ format, value, custom, error, onPreset, onCustom }: {
+  format: Format; value: number; custom: string; error: string | null;
+  onPreset: (n: number) => void; onCustom: (text: string) => void;
+}) {
+  const customActive = custom !== "" && !error;
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        {OVER_PRESETS.map((o) => (
-          <button key={o} type="button" onClick={() => onChange(o)}
+        {overPresets(format).map((o) => (
+          <button key={o} type="button" onClick={() => onPreset(o)}
             className={`score-num min-h-12 min-w-14 rounded-xl border-2 px-3 text-base font-extrabold transition active:scale-95 ${
-              value === o ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>
+              !customActive && value === o ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>
             {o}
           </button>
         ))}
-        <label className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3">
-          <span className="text-[13px] font-bold text-muted">Custom</span>
-          <input type="number" min={1} max={50} value={value}
-            onChange={(e) => onChange(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
-            className="score-num min-h-12 w-16 bg-transparent text-base font-extrabold" />
+        <label className={`flex items-center rounded-xl border-2 bg-surface px-3 ${
+          error ? "border-live" : customActive ? "border-brand" : "border-line"}`}>
+          <input type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off"
+            aria-label="Custom overs" placeholder="Custom overs" value={custom}
+            onChange={(e) => onCustom(e.target.value)}
+            className="score-num min-h-12 w-28 bg-transparent text-base font-extrabold outline-none placeholder:text-[13px] placeholder:font-bold placeholder:text-muted" />
         </label>
       </div>
+      {error
+        ? <p className="mt-2 text-sm font-bold text-live">{error}</p>
+        : <p className="mt-2 text-[13px] font-semibold text-muted">
+            {formatLabel(format)}: maximum {MAX_OVERS[format]} overs
+          </p>}
     </div>
   );
 }
@@ -75,10 +87,14 @@ function QuotaFields({ format, overs, quota, onChange }: {
   format: Format; overs: number; quota: Quota; onChange: (q: Quota) => void;
 }) {
   const options = useMemo(() => patternOptions(overs), [overs]);
-  const [selected, setSelected] = useState<string | null>(null);
   const [advanced, setAdvanced] = useState(false);
-  // Preselect the recommended pattern whenever the match length changes.
-  useEffect(() => { setSelected(options[0].pattern.join("-")); }, [overs]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Selected card is derived from the current quota, so going Back/Next in
+  // the wizard keeps the chosen pattern highlighted. The recommended
+  // pattern is preselected because the parent sets it when overs change.
+  const selected = options.find((o) =>
+    o.quota.normalMax === quota.normalMax &&
+    o.quota.exceedCount === quota.exceedCount &&
+    o.quota.exceedMax === quota.exceedMax)?.pattern.join("-") ?? null;
 
   if (format === "long")
     return (
@@ -89,16 +105,13 @@ function QuotaFields({ format, overs, quota, onChange }: {
     );
   return (
     <div className="space-y-2.5">
-      <p className="text-[13px] font-bold text-muted">
-        Bowling pattern — how the {overs} overs are shared
-      </p>
       <div className="grid gap-2.5">
         {options.map((opt) => {
           const key = opt.pattern.join("-");
           const active = selected === key;
           return (
             <button key={key} type="button" aria-pressed={active}
-              onClick={() => { setSelected(key); onChange(opt.quota); }}
+              onClick={() => onChange(opt.quota)}
               className={`flex min-h-16 items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-left transition active:scale-[0.99] ${
                 active ? "border-brand bg-brand/5" : "border-line bg-surface hover:border-brand/50"}`}>
               <span>
@@ -122,11 +135,11 @@ function QuotaFields({ format, overs, quota, onChange }: {
       {advanced && (
         <div className="space-y-2">
           <Stepper label="Normal max per bowler (overs)" value={quota.normalMax} min={1}
-            onChange={(n) => { setSelected(null); onChange({ ...quota, normalMax: n, exceedMax: Math.max(quota.exceedMax, n) }); }} />
+            onChange={(n) => { onChange({ ...quota, normalMax: n, exceedMax: Math.max(quota.exceedMax, n) }); }} />
           <Stepper label="Bowlers allowed to exceed it" value={quota.exceedCount} min={0}
-            onChange={(n) => { setSelected(null); onChange({ ...quota, exceedCount: n }); }} />
+            onChange={(n) => { onChange({ ...quota, exceedCount: n }); }} />
           <Stepper label="They may bowl up to (overs)" value={quota.exceedMax} min={quota.normalMax}
-            onChange={(n) => { setSelected(null); onChange({ ...quota, exceedMax: n }); }} />
+            onChange={(n) => { onChange({ ...quota, exceedMax: n }); }} />
           <p className="text-[13px] font-semibold text-brand">{quotaSummary("short", overs, quota)}</p>
         </div>
       )}
@@ -138,13 +151,215 @@ function QuotaFields({ format, overs, quota, onChange }: {
   );
 }
 
-function makeTeam(name: string, color: string, playersPerSide: number): Team {
+function PlayersPicker({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  return (
+    <div>
+      <span className={labelCls}>Players per side</span>
+      <div className="flex flex-wrap gap-2">
+        {[5, 6, 7, 8, 9, 10, 11].map((n) => (
+          <button key={n} type="button" aria-pressed={value === n} onClick={() => onChange(n)}
+            className={`score-num min-h-12 min-w-14 rounded-xl border-2 px-3 text-base font-extrabold transition active:scale-95 ${
+              value === n ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>
+            {n}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-[13px] font-semibold text-muted">
+        All out at {value - 1} wickets. Short pitch is usually 9 a side, but it varies by place.
+      </p>
+    </div>
+  );
+}
+
+/** Step shell: progress indicator, heading, content, Back / Next footer.
+ *  These are STEPS (Step 1 of 3), never pages. */
+function StepShell({ step, total, heading, onBack, onNext, nextLabel = "Next",
+  nextDisabled, children }: {
+  step: number; total: number; heading: string;
+  onBack?: () => void; onNext?: () => void; nextLabel?: string;
+  nextDisabled?: boolean; children: ReactNode;
+}) {
+  const topRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    topRef.current?.scrollIntoView({ behavior: "instant" as ScrollBehavior, block: "start" });
+  }, [step]);
+  return (
+    <div ref={topRef} className="scroll-mt-24">
+      <div className="flex items-center justify-between gap-3">
+        <p className="shrink-0 text-[13px] font-extrabold uppercase tracking-wide text-muted">
+          Step {step} of {total}
+        </p>
+        <div className="flex flex-1 gap-1.5" aria-hidden>
+          {Array.from({ length: total }, (_, i) => (
+            <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${
+              i < step ? "bg-brand" : "bg-line"}`} />
+          ))}
+        </div>
+      </div>
+      <AnimatePresence mode="wait">
+        <motion.div key={step} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.18 }}>
+          <h2 className="mb-4 mt-5 text-2xl font-extrabold tracking-tight">{heading}</h2>
+          <div className="space-y-7">{children}</div>
+        </motion.div>
+      </AnimatePresence>
+      <div className="mt-8 flex gap-3">
+        {onBack && (
+          <button type="button" onClick={onBack}
+            className="min-h-14 flex-1 rounded-2xl border-2 border-line bg-surface text-base font-extrabold transition active:scale-[0.98]">
+            Back
+          </button>
+        )}
+        {onNext && (
+          <button type="button" onClick={onNext} disabled={nextDisabled}
+            className={`${btnPrimary} min-h-14 flex-[2] text-lg disabled:cursor-not-allowed disabled:opacity-40`}>
+            {nextLabel}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SectionHeading({ children }: { children: ReactNode }) {
+  return <h3 className="mb-3 text-lg font-extrabold tracking-tight">{children}</h3>;
+}
+
+/** Step 1, all on one screen: format, overs, bowling pattern, players. */
+function SetupBlock({ format, overs, custom, error, quota, pps,
+  onFormat, onPreset, onCustom, onQuota, onPps }: {
+  format: Format; overs: number; custom: string; error: string | null;
+  quota: Quota; pps: number;
+  onFormat: (f: Format) => void; onPreset: (n: number) => void;
+  onCustom: (text: string) => void; onQuota: (q: Quota) => void;
+  onPps: (n: number) => void;
+}) {
+  return (
+    <>
+      <section>
+        <SectionHeading>Which format?</SectionHeading>
+        <FormatPicker value={format} onChange={onFormat} />
+      </section>
+      <section>
+        <SectionHeading>How many overs?</SectionHeading>
+        <OversPicker format={format} value={overs} custom={custom} error={error}
+          onPreset={onPreset} onCustom={onCustom} />
+      </section>
+      <section>
+        <SectionHeading>Bowling pattern — how the {overs} overs are shared</SectionHeading>
+        <QuotaFields format={format} overs={overs} quota={quota} onChange={onQuota} />
+      </section>
+      <section>
+        <PlayersPicker value={pps} onChange={onPps} />
+      </section>
+    </>
+  );
+}
+
+/** Step 2 team block: team name + player name list, skippable. */
+function TeamSquadEditor({ title, fallbackName, name, onName, names, onNames,
+  pps, skipped, onSkip, extras, onExtras }: {
+  title: string; fallbackName: string; name: string; onName: (v: string) => void;
+  names: string[]; onNames: (v: string[]) => void; pps: number;
+  skipped: boolean; onSkip: (v: boolean) => void;
+  extras: string[]; onExtras: (v: string[]) => void;
+}) {
+  const [extrasOpen, setExtrasOpen] = useState(false);
+  return (
+    <section className="rounded-3xl border border-line bg-surface p-4">
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="text-lg font-extrabold tracking-tight">{title}</h3>
+        {!skipped && (
+          <button type="button" onClick={() => onSkip(true)}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border-2 border-line bg-bg px-3.5 text-sm font-extrabold text-muted transition hover:border-brand hover:text-brand active:scale-95">
+            <SkipForward size={16} /> Skip players
+          </button>
+        )}
+      </div>
+      <input value={name} onChange={(e) => onName(e.target.value)} aria-label={`${title} name`}
+        placeholder={`Team name (optional) — ${fallbackName} if blank`}
+        className={`${inputCls} mt-3`} />
+      {skipped ? (
+        <div className="mt-3 rounded-2xl bg-surface2 px-4 py-3.5">
+          <p className="text-sm font-bold">
+            Player list skipped — players will be Player 1, Player 2 … Player {pps}.
+          </p>
+          <button type="button" onClick={() => onSkip(false)}
+            className="mt-1.5 min-h-11 text-sm font-extrabold text-brand underline underline-offset-2">
+            Add player names instead
+          </button>
+        </div>
+      ) : (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {Array.from({ length: pps }, (_, i) => (
+            <label key={i} className="flex items-center gap-1.5">
+              <span className="score-num w-5 shrink-0 text-center text-[12px] font-extrabold text-muted">
+                {i + 1}
+              </span>
+              <input value={names[i] ?? ""} aria-label={`${title} player ${i + 1} name`}
+                placeholder={`Player ${i + 1}`}
+                onChange={(e) => {
+                  const next = [...names];
+                  next[i] = e.target.value;
+                  onNames(next);
+                }}
+                className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-bg px-2.5 text-sm font-semibold placeholder:text-muted" />
+            </label>
+          ))}
+          <p className="col-span-2 pt-0.5 text-[12px] font-semibold text-muted">
+            Blank rows become Player 1, Player 2 … automatically.
+          </p>
+        </div>
+      )}
+      {/* Extra/squad players beyond the playing side: hidden by default. */}
+      <div className="mt-3 border-t border-line pt-2">
+        <button type="button" aria-expanded={extrasOpen}
+          onClick={() => setExtrasOpen(!extrasOpen)}
+          className="flex min-h-11 w-full items-center justify-between text-sm font-extrabold text-muted transition hover:text-brand">
+          <span>Extra players{extras.filter((n) => n.trim()).length
+            ? ` (${extras.filter((n) => n.trim()).length})` : ""}</span>
+          <span aria-hidden>{extrasOpen ? "▲" : "▼"}</span>
+        </button>
+        {extrasOpen && (
+          <div className="space-y-2 pb-1">
+            <div className="grid grid-cols-2 gap-2">
+              {extras.map((extra, i) => (
+                <label key={i} className="flex items-center gap-1.5">
+                  <span className="score-num w-5 shrink-0 text-center text-[12px] font-extrabold text-muted">
+                    {pps + i + 1}
+                  </span>
+                  <input value={extra} aria-label={`${title} extra player ${i + 1} name`}
+                    placeholder={`Extra ${i + 1}`}
+                    onChange={(e) => {
+                      const next = [...extras];
+                      next[i] = e.target.value;
+                      onExtras(next);
+                    }}
+                    className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-bg px-2.5 text-sm font-semibold placeholder:text-muted" />
+                </label>
+              ))}
+            </div>
+            <button type="button" onClick={() => onExtras([...extras, ""])}
+              className="flex min-h-11 w-full items-center justify-center rounded-xl border-2 border-dashed border-brand/50 text-sm font-extrabold text-brand transition active:scale-[0.98]">
+              + Add extra player
+            </button>
+            <p className="text-[12px] font-semibold text-muted">
+              Named extras can come in as substitutes in the scoring pickers.
+            </p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function makeTeam(name: string, color: string, playerNames: string[] = []): Team {
   const short = name.replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase() || "TM";
   const id = uid();
   return {
     id, name, short, color,
-    players: Array.from({ length: Math.max(playersPerSide, 11) }, (_, i) => ({
-      id: `${id}-p${i + 1}`, name: `${name} ${i + 1}`,
+    players: playerNames.map((playerName, i) => ({
+      id: `${id}-p${i + 1}`, name: playerName,
       role: i < 5 ? "Batter" : i === 5 ? "Wicket-keeper" : i < 8 ? "All-rounder" : "Bowler",
     })),
   };
@@ -160,7 +375,10 @@ function CreateInner() {
     (params.get("tab") as (typeof TABS)[number][0]) || "match");
   const [format, setFormat] = useState<Format>("short");
   const [overs, setOversState] = useState(8);
-  const [pps, setPps] = useState(8);
+  // Custom overs field starts EMPTY (placeholder only) — typing 7 means 7.
+  const [customOvers, setCustomOvers] = useState("");
+  const [lastPreset, setLastPreset] = useState(8);
+  const [pps, setPps] = useState(9);
   const [quota, setQuota] = useState<Quota>(suggestQuota(8));
   const [teamAId, setTeamAId] = useState(""); const [teamBId, setTeamBId] = useState("");
   const [newA, setNewA] = useState(""); const [newB, setNewB] = useState("");
@@ -173,13 +391,53 @@ function CreateInner() {
   const [playerTeamId, setPlayerTeamId] = useState(""); const [playerName, setPlayerName] = useState("");
   const [playerRole, setPlayerRole] = useState("Batter");
   const [msg, setMsg] = useState<string | null>(null);
+  const [matchStep, setMatchStep] = useState(1);
+  const [tournStep, setTournStep] = useState(1);
+  // Step 2 squads: names given beforehand, or skipped -> Player 1, 2, 3...
+  const [namesA, setNamesA] = useState<string[]>(Array(11).fill(""));
+  const [namesB, setNamesB] = useState<string[]>(Array(11).fill(""));
+  const [skipA, setSkipA] = useState(false);
+  const [skipB, setSkipB] = useState(false);
+  const [squadTab, setSquadTab] = useState<"A" | "B">("A");
+  const [extrasA, setExtrasA] = useState<string[]>([]);
+  const [extrasB, setExtrasB] = useState<string[]>([]);
+  // Step 3 toss
+  const [tossWinner, setTossWinner] = useState<"A" | "B" | null>(null);
+  const [tossDecision, setTossDecision] = useState<"bat" | "bowl" | null>(null);
   const tournamentId = params.get("tournament") ?? undefined;
 
-  const setOvers = (n: number) => { setOversState(n); if (format === "short") setQuota(suggestQuota(n)); };
+  const customParsed = parseCustomOvers(format, customOvers);
+  const oversError = customParsed.status === "error" ? customParsed.error : null;
+
+  const applyOvers = (n: number, f: Format = format) => {
+    setOversState(n);
+    if (f === "short") setQuota(suggestQuota(n));
+  };
+  const pickPreset = (n: number) => {
+    setLastPreset(n); setCustomOvers(""); applyOvers(n);
+  };
+  const changeCustomOvers = (raw: string) => {
+    const text = raw.replace(/\D/g, "").slice(0, 2); // digits only
+    const parsed = parseCustomOvers(format, text);
+    if (parsed.status === "empty") { setCustomOvers(""); applyOvers(lastPreset); return; }
+    if (parsed.status === "ok") {
+      setCustomOvers(String(parsed.overs)); // normalises "07" to "7"
+      applyOvers(parsed.overs);
+      return;
+    }
+    setCustomOvers(text); // keep what they typed; error shows, create is blocked
+  };
   const changeFormat = (f: Format) => {
     setFormat(f);
-    if (f === "short") { setQuota(suggestQuota(overs)); if (pps === 11) setPps(8); }
-    else setPps(11);
+    // A custom value that is valid in the new format applies; otherwise clamp
+    // the current selection to the new cap (e.g. 50 long -> 20 short).
+    const parsed = parseCustomOvers(f, customOvers);
+    const nextOvers = parsed.status === "ok" ? parsed.overs : clampOvers(f, overs);
+    if (customOvers && parsed.status === "error" && parsed.error.includes("maximum"))
+      setCustomOvers(String(nextOvers));
+    if (!customOvers) setLastPreset(clampOvers(f, lastPreset));
+    applyOvers(nextOvers, f);
+    setPps(f === "short" ? 9 : 11);
   };
   const effectiveQuota = format === "long" ? quotaFor("long", overs) : quota;
 
@@ -188,42 +446,74 @@ function CreateInner() {
 
   if (!data) return <LoadingSkeleton />;
 
-  const resolveTeam = (existingId: string, newName: string, color: string, draft: typeof data): Team | null => {
+  const resolveTeam = (existingId: string, newName: string, color: string,
+    draft: typeof data, fallbackName: string): Team | null => {
     if (existingId) return draft.teams.find((t) => t.id === existingId) ?? null;
-    if (!newName.trim()) return null;
-    const team = makeTeam(newName.trim(), color, pps);
+    const team = makeTeam(newName.trim() || fallbackName, color);
     draft.teams.push(team);
     return team;
   };
 
-  const createQuickMatch = () => {
+  /** Match inside a tournament: rules come from the tournament. */
+  const createTournamentMatch = () => {
     let matchId = "";
     update((d) => {
-      const a = resolveTeam(teamAId, newA, COLORS[0], d);
-      const b = resolveTeam(teamBId, newB, COLORS[1], d);
-      if (!a || !b || a.id === b.id) return d;
-      const cfg = tournament
-        ? { format: tournament.format, overs: tournament.overs, playersPerSide: tournament.playersPerSide, quota: tournament.quota }
-        : { format, overs, playersPerSide: pps, quota: effectiveQuota };
+      const a = resolveTeam(teamAId, newA, COLORS[0], d, "Team A");
+      const b = resolveTeam(teamBId, newB, COLORS[1], d, "Team B");
+      if (!a || !b || a.id === b.id || !tournament) return d;
       const match: Match = {
-        id: uid(), tournamentId, name: `${a.name} vs ${b.name}`, ...cfg,
-        teamAId: a.id, teamBId: b.id, venue: venue.trim() || tournament?.venue || "Local ground",
+        id: uid(), tournamentId,
+        name: `${a.name} vs ${b.name}`,
+        format: tournament.format, overs: tournament.overs,
+        playersPerSide: tournament.playersPerSide, quota: tournament.quota,
+        teamAId: a.id, teamBId: b.id,
+        venue: venue.trim() || tournament.venue || "Local ground",
         date: new Date().toISOString().slice(0, 10), status: "upcoming",
-        stage: tournamentId ? "league" : "friendly", innings: [],
+        stage: "league", innings: [],
       };
       matchId = match.id;
       d.matches.push(match);
-      if (tournamentId) {
-        const t = d.tournaments.find((x) => x.id === tournamentId);
-        if (t) for (const tm of [a, b]) if (!t.teamIds.includes(tm.id)) t.teamIds.push(tm.id);
-      }
+      const t = d.tournaments.find((x) => x.id === tournamentId);
+      if (t) for (const tm of [a, b]) if (!t.teamIds.includes(tm.id)) t.teamIds.push(tm.id);
       return d;
     });
     if (matchId) router.push(`/score?id=${matchId}`);
-    else setMsg("Pick two different teams, or type new team names.");
+    else setMsg("Pick two different teams.");
+  };
+
+  /** Quick match: Step 1 setup, Step 2 squads (skippable), Step 3 toss. */
+  const createQuickMatch = () => {
+    if (oversError) { setMsg(oversError); return; }
+    if (!tossWinner || !tossDecision) { setMsg("Choose the toss winner and bat or bowl."); return; }
+    let matchId = "";
+    update((d) => {
+      const a = makeTeam(newA.trim() || "Team A", COLORS[0],
+        [...squadNames(skipA ? [] : namesA, pps),
+         ...extrasA.map((n) => n.trim()).filter(Boolean)]);
+      const b = makeTeam(newB.trim() || "Team B", COLORS[1],
+        [...squadNames(skipB ? [] : namesB, pps),
+         ...extrasB.map((n) => n.trim()).filter(Boolean)]);
+      d.teams.push(a, b);
+      const winnerId = tossWinner === "A" ? a.id : b.id;
+      const match: Match = {
+        id: uid(), name: `${a.name} vs ${b.name}`,
+        format, overs, playersPerSide: pps, quota: effectiveQuota,
+        teamAId: a.id, teamBId: b.id,
+        venue: venue.trim() || "Local ground",
+        date: new Date().toISOString().slice(0, 10), status: "upcoming",
+        stage: "friendly", innings: [],
+        toss: { winnerId, decision: tossDecision },
+        battingFirstId: tossBattingFirst(a.id, b.id, winnerId, tossDecision),
+      };
+      matchId = match.id;
+      d.matches.push(match);
+      return d;
+    });
+    if (matchId) router.push(`/score?id=${matchId}`);
   };
 
   const createTournament = () => {
+    if (oversError) { setMsg(oversError); return; }
     if (!tName.trim()) { setMsg("Enter a tournament name."); return; }
     if (selectedTeams.length < 2) { setMsg("Pick at least 2 teams."); return; }
     const t: Tournament = {
@@ -253,14 +543,8 @@ function CreateInner() {
 
   const createTeam = () => {
     if (!teamName.trim()) { setMsg("Enter a team name."); return; }
-    const team = makeTeam(teamName.trim(), teamColor, 11);
     const names = playersText.split("\n").map((s) => s.trim()).filter(Boolean);
-    if (names.length) {
-      team.players = names.map((name, i) => ({
-        id: `${team.id}-p${i + 1}`, name,
-        role: i < 5 ? "Batter" : i === 5 ? "Wicket-keeper" : i < 8 ? "All-rounder" : "Bowler",
-      }));
-    }
+    const team = makeTeam(teamName.trim(), teamColor, names);
     update((d) => { d.teams.push(team); return d; });
     setTeamName(""); setPlayersText(""); setMsg(`${team.name} added.`);
   };
@@ -281,12 +565,12 @@ function CreateInner() {
     <div>
       <span className={labelCls}>{label}</span>
       <select value={value} onChange={(e) => setValue(e.target.value)} className={inputCls}>
-        <option value="">New team (type the name below)</option>
+        <option value="">New team (name optional below)</option>
         {data.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
       </select>
       {!value && (
         <input value={newName} onChange={(e) => setNewName(e.target.value)}
-          placeholder="New team name, e.g. Para XI" className={`${inputCls} mt-2`} />
+          placeholder="Team name (optional), e.g. Para XI" className={`${inputCls} mt-2`} />
       )}
     </div>
   );
@@ -329,24 +613,13 @@ function CreateInner() {
       <AnimatePresence mode="wait">
         <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="py-6">
-          {tab === "match" && (
+          {tab === "match" && (tournament ? (
             <div className="space-y-5">
-              {tournament ? (
-                <p className="rounded-xl bg-brand/5 px-4 py-3 font-semibold">
-                  {tournament.name} — {tournament.format === "short" ? "Short pitch" : "Long pitch"},{" "}
-                  {tournament.overs} overs, {tournament.playersPerSide} players a side.
-                  Rules come from the tournament.
-                </p>
-              ) : (
-                <>
-                  <div><span className={labelCls}>Which format?</span>
-                    <FormatPicker value={format} onChange={changeFormat} /></div>
-                  <div><span className={labelCls}>How many overs?</span>
-                    <OversPicker value={overs} onChange={setOvers} /></div>
-                  <Stepper label="Players per side" value={pps} min={2} max={11} onChange={setPps} />
-                  <QuotaFields format={format} overs={overs} quota={quota} onChange={setQuota} />
-                </>
-              )}
+              <p className="rounded-xl bg-brand/5 px-4 py-3 font-semibold">
+                {tournament.name} — {tournament.format === "short" ? "Short pitch" : "Long pitch"},{" "}
+                {tournament.overs} overs, {tournament.playersPerSide} players a side.
+                Rules come from the tournament.
+              </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 {teamPicker("Team A", teamAId, setTeamAId, newA, setNewA)}
                 {teamPicker("Team B", teamBId, setTeamBId, newB, setNewB)}
@@ -354,54 +627,173 @@ function CreateInner() {
               <div><span className={labelCls}>Ground / venue (optional)</span>
                 <input value={venue} onChange={(e) => setVenue(e.target.value)}
                   placeholder="e.g. Halishahar Math" className={inputCls} /></div>
-              <button onClick={createQuickMatch} className={`${btnPrimary} min-h-14 w-full text-lg`}>
+              <button onClick={createTournamentMatch} className={`${btnPrimary} min-h-14 w-full text-lg`}>
                 <Play size={20} /> Create match and start scoring
               </button>
             </div>
-          )}
+          ) : (
+            <StepShell step={matchStep} total={3}
+              heading={[
+                "Match setup",
+                "Teams and players",
+                "Toss",
+              ][matchStep - 1]}
+              onBack={matchStep > 1 ? () => { setMsg(null); setMatchStep(matchStep - 1); } : undefined}
+              onNext={matchStep < 3 ? () => { setMsg(null); setMatchStep(matchStep + 1); } : undefined}
+              nextLabel={matchStep === 1 ? "Next: Player names" : "Next: Toss"}
+              nextDisabled={matchStep === 1 && !!oversError}>
+              {matchStep === 1 && (
+                <SetupBlock format={format} overs={overs} custom={customOvers}
+                  error={oversError} quota={quota} pps={pps}
+                  onFormat={changeFormat} onPreset={pickPreset} onCustom={changeCustomOvers}
+                  onQuota={setQuota} onPps={setPps} />
+              )}
+              {matchStep === 2 && (
+                <>
+                  <p className="-mt-2 text-sm font-semibold text-muted">
+                    Give team and player names now if you like — or skip and start
+                    fast. Skipped players become Player 1, Player 2, Player 3…
+                  </p>
+                  <div className="grid grid-cols-2 gap-1 rounded-2xl bg-surface2 p-1.5" role="tablist"
+                    aria-label="Choose team">
+                    {([["A", "Team 1"], ["B", "Team 2"]] as const).map(([side, label]) => (
+                      <button key={side} type="button" role="tab" aria-selected={squadTab === side}
+                        onClick={() => setSquadTab(side)}
+                        className={`min-h-12 rounded-xl text-base font-extrabold transition active:scale-[0.98] ${
+                          squadTab === side ? "bg-brand text-white" : "text-muted"}`}>
+                        {label}{(side === "A" ? skipA : skipB) ? " · skipped" : ""}
+                      </button>
+                    ))}
+                  </div>
+                  {squadTab === "A" ? (
+                    <TeamSquadEditor title="Team 1" fallbackName="Team A"
+                      name={newA} onName={setNewA} names={namesA} onNames={setNamesA}
+                      pps={pps} skipped={skipA} onSkip={setSkipA}
+                      extras={extrasA} onExtras={setExtrasA} />
+                  ) : (
+                    <TeamSquadEditor title="Team 2" fallbackName="Team B"
+                      name={newB} onName={setNewB} names={namesB} onNames={setNamesB}
+                      pps={pps} skipped={skipB} onSkip={setSkipB}
+                      extras={extrasB} onExtras={setExtrasB} />
+                  )}
+                  <p className="text-center text-[13px] font-semibold text-muted">
+                    Both teams can skip — {squadTab === "A" ? "Team 2" : "Team 1"} is on the other tab.
+                  </p>
+                  {!(skipA && skipB) && (
+                    <button type="button"
+                      onClick={() => { setSkipA(true); setSkipB(true); }}
+                      className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand/50 bg-surface text-base font-extrabold text-brand transition active:scale-[0.98]">
+                      <SkipForward size={19} /> Skip both player lists — start fast
+                    </button>
+                  )}
+                  <div><span className={labelCls}>Ground / venue (optional)</span>
+                    <input value={venue} onChange={(e) => setVenue(e.target.value)}
+                      placeholder="e.g. Halishahar Math" className={inputCls} /></div>
+                </>
+              )}
+              {matchStep === 3 && (
+                <>
+                  <section>
+                    <SectionHeading>Who won the toss?</SectionHeading>
+                    <div className="grid grid-cols-2 gap-3">
+                      {([["A", newA.trim() || "Team A"], ["B", newB.trim() || "Team B"]] as const)
+                        .map(([side, label]) => (
+                          <button key={side} type="button" aria-pressed={tossWinner === side}
+                            onClick={() => setTossWinner(side)}
+                            className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 p-3 text-lg font-extrabold transition active:scale-[0.98] ${
+                              tossWinner === side ? "border-brand bg-brand/5" : "border-line bg-surface"}`}>
+                            {label}
+                            {tossWinner === side && (
+                              <span className="inline-flex items-center gap-1 text-[12px] font-extrabold uppercase tracking-wide text-brand">
+                                <Check size={14} /> Won the toss
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                    </div>
+                  </section>
+                  <section>
+                    <SectionHeading>
+                      {tossWinner
+                        ? `${tossWinner === "A" ? (newA.trim() || "Team A") : (newB.trim() || "Team B")} chose to…`
+                        : "The winner chose to…"}
+                    </SectionHeading>
+                    <div className="grid grid-cols-2 gap-3">
+                      {([["bat", "Bat first"], ["bowl", "Bowl first"]] as const).map(([choice, label]) => (
+                        <button key={choice} type="button" aria-pressed={tossDecision === choice}
+                          onClick={() => setTossDecision(choice)}
+                          className={`min-h-20 rounded-2xl border-2 p-3 text-lg font-extrabold transition active:scale-[0.98] ${
+                            tossDecision === choice ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                  {tossWinner && tossDecision && (
+                    <p className="rounded-2xl bg-brand/5 px-4 py-3.5 text-center font-bold">
+                      {(tossWinner === "A") === (tossDecision === "bat")
+                        ? (newA.trim() || "Team A") : (newB.trim() || "Team B")} will bat first.
+                    </p>
+                  )}
+                  <button onClick={createQuickMatch} disabled={!tossWinner || !tossDecision}
+                    className={`${btnPrimary} min-h-16 w-full text-xl disabled:cursor-not-allowed disabled:opacity-40`}>
+                    <Play size={22} /> Start match
+                  </button>
+                </>
+              )}
+            </StepShell>
+          ))}
 
           {tab === "tournament" && (
-            <div className="space-y-5">
-              <div><span className={labelCls}>Tournament name</span>
-                <input value={tName} onChange={(e) => setTName(e.target.value)}
-                  placeholder="e.g. Para Short Pitch Cup 2026" className={inputCls} /></div>
-              <div><span className={labelCls}>Which format?</span>
-                <FormatPicker value={format} onChange={changeFormat} /></div>
-              <div><span className={labelCls}>How many overs?</span>
-                <OversPicker value={overs} onChange={setOvers} /></div>
-              <Stepper label="Players per side" value={pps} min={2} max={11} onChange={setPps} />
-              <QuotaFields format={format} overs={overs} quota={quota} onChange={setQuota} />
-              <div><span className={labelCls}>Ground / venue</span>
-                <input value={venue} onChange={(e) => setVenue(e.target.value)}
-                  placeholder="e.g. Halishahar Math" className={inputCls} /></div>
-              <div>
-                <span className={labelCls}>Which teams are playing? (tap to select)</span>
-                {data.teams.length === 0
-                  ? <p className="text-sm text-muted">Create teams first from the Team tab.</p>
-                  : <div className="flex flex-wrap gap-2">
-                      {data.teams.map((t) => {
-                        const on = selectedTeams.includes(t.id);
-                        return (
-                          <button key={t.id} type="button"
-                            onClick={() => setSelectedTeams(on
-                              ? selectedTeams.filter((x) => x !== t.id) : [...selectedTeams, t.id])}
-                            className={`min-h-12 rounded-xl border-2 px-4 font-bold transition active:scale-95 ${
-                              on ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>
-                            {t.name}
-                          </button>
-                        );
-                      })}
-                    </div>}
-              </div>
-              <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-4 font-semibold">
-                <input type="checkbox" checked={autoFixtures} onChange={(e) => setAutoFixtures(e.target.checked)}
-                  className="h-5 w-5 accent-[#5b1220]" />
-                Auto-generate fixtures (everyone plays everyone once)
-              </label>
-              <button onClick={createTournament} className={`${btnPrimary} min-h-14 w-full text-lg`}>
-                Create tournament
-              </button>
-            </div>
+            <StepShell step={tournStep} total={2}
+              heading={["Tournament setup", "Name and teams"][tournStep - 1]}
+              onBack={tournStep > 1 ? () => { setMsg(null); setTournStep(tournStep - 1); } : undefined}
+              onNext={tournStep < 2 ? () => { setMsg(null); setTournStep(tournStep + 1); } : undefined}
+              nextDisabled={tournStep === 1 && !!oversError}>
+              {tournStep === 1 && (
+                <SetupBlock format={format} overs={overs} custom={customOvers}
+                  error={oversError} quota={quota} pps={pps}
+                  onFormat={changeFormat} onPreset={pickPreset} onCustom={changeCustomOvers}
+                  onQuota={setQuota} onPps={setPps} />
+              )}
+              {tournStep === 2 && (
+                <>
+                  <div><span className={labelCls}>Tournament name</span>
+                    <input value={tName} onChange={(e) => setTName(e.target.value)}
+                      placeholder="e.g. Para Short Pitch Cup 2026" className={inputCls} /></div>
+                  <div><span className={labelCls}>Ground / venue</span>
+                    <input value={venue} onChange={(e) => setVenue(e.target.value)}
+                      placeholder="e.g. Halishahar Math" className={inputCls} /></div>
+                  <div>
+                    <span className={labelCls}>Tap to select teams</span>
+                    {data.teams.length === 0
+                      ? <p className="text-sm text-muted">Create teams first from the Team tab.</p>
+                      : <div className="flex flex-wrap gap-2">
+                          {data.teams.map((t) => {
+                            const on = selectedTeams.includes(t.id);
+                            return (
+                              <button key={t.id} type="button"
+                                onClick={() => setSelectedTeams(on
+                                  ? selectedTeams.filter((x) => x !== t.id) : [...selectedTeams, t.id])}
+                                className={`min-h-12 rounded-xl border-2 px-4 font-bold transition active:scale-95 ${
+                                  on ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>
+                                {t.name}
+                              </button>
+                            );
+                          })}
+                        </div>}
+                  </div>
+                  <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-4 font-semibold">
+                    <input type="checkbox" checked={autoFixtures} onChange={(e) => setAutoFixtures(e.target.checked)}
+                      className="h-5 w-5 accent-[#5b1220]" />
+                    Auto-generate fixtures (everyone plays everyone once)
+                  </label>
+                  <button onClick={createTournament} className={`${btnPrimary} min-h-14 w-full text-lg`}>
+                    Create tournament
+                  </button>
+                </>
+              )}
+            </StepShell>
           )}
 
           {tab === "team" && (
@@ -425,11 +817,30 @@ function CreateInner() {
               {data.teams.length > 0 && (
                 <div className="rounded-2xl border border-line bg-surface p-4">
                   <p className="mb-2 font-extrabold">Your teams ({data.teams.length})</p>
+                  <p className="mb-2 text-[13px] text-muted">Tap a name to rename the team.</p>
                   <ul className="space-y-1.5 text-sm">
                     {data.teams.map((t) => (
-                      <li key={t.id} className="flex justify-between">
-                        <span className="font-semibold">{t.name}</span>
-                        <span className="text-muted">{t.players.length} player</span>
+                      <li key={t.id} className="flex items-center justify-between gap-3">
+                        <input key={t.name} defaultValue={t.name} aria-label={`Rename ${t.name}`}
+                          onBlur={(e) => {
+                            const name = e.target.value.trim();
+                            if (!name || name === t.name) { e.target.value = t.name; return; }
+                            update((d) => {
+                              const team = d.teams.find((x) => x.id === t.id);
+                              if (team) {
+                                team.name = name;
+                                team.short = name.replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase() || "TM";
+                              }
+                              for (const m of d.matches) {
+                                const a = d.teams.find((x) => x.id === m.teamAId);
+                                const b = d.teams.find((x) => x.id === m.teamBId);
+                                if (a && b) m.name = `${a.name} vs ${b.name}`;
+                              }
+                              return d;
+                            });
+                          }}
+                          className="min-h-11 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 font-semibold transition hover:border-line focus:border-brand focus:outline-none" />
+                        <span className="shrink-0 text-muted">{t.players.length} players</span>
                       </li>
                     ))}
                   </ul>

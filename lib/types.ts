@@ -53,6 +53,7 @@ export interface Match {
   teamAId: string; teamBId: string; venue: string; date: string;
   status: MatchStatus; stage: Stage;
   battingFirstId?: string;
+  toss?: { winnerId: string; decision: "bat" | "bowl" };
   innings: Innings[];
   result?: string; winnerId?: string;
 }

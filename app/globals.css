@@ -20,6 +20,8 @@
   --font-sans: var(--font-inter), system-ui, sans-serif;
 }
 html { scroll-behavior: smooth; }
+html, body { overflow-x: hidden; }
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-inter), system-ui, sans-serif; }
 ::selection { background: #5b1220; color: #fffaf0; }
 input, select, textarea { outline: none; }

@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import Link from "next/link";
 import { StoreProvider } from "@/lib/store";
 import { Header } from "@/components/header";
+import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -10,6 +11,18 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 export const metadata: Metadata = {
   title: "Wicketline — Live Cricket Scoring & Tournaments",
   description: "Ball-by-ball live scoring, tournament management, points table and knockout bracket for long pitch and short pitch cricket.",
+  applicationName: "Wicketline",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Wicketline", statusBarStyle: "black-translucent" },
+  icons: { icon: "/icon.svg", apple: "/icons/180" },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#5b1220",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -18,9 +31,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`${inter.variable} min-h-screen antialiased`}>
         <script dangerouslySetInnerHTML={{ __html:
           `try{if(localStorage.getItem('wicketline:theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}` }} />
+        <PwaRegister />
         <StoreProvider>
           <Header />
-          <main className="pb-24 md:pb-10">{children}</main>
+          <main className="pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-10">{children}</main>
           <footer className="border-t border-line py-8">
             <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 text-sm text-muted">
               <p><span className="font-bold text-ink">Wicketline</span> · Live scoring and tournament management for long pitch and short pitch cricket.</p>

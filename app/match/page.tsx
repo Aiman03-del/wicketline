@@ -58,6 +58,12 @@ function MatchCentre() {
           {match.venue} · {new Date(match.date + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
           {" · "}Bowling: {quotaSummary(match.format, match.overs, match.quota)}
         </p>
+        {match.toss && (
+          <p className="mt-1 font-semibold">
+            {(match.toss.winnerId === teamA?.id ? teamA : teamB)?.name} won the toss and chose to{" "}
+            {match.toss.decision === "bat" ? "bat" : "bowl"} first.
+          </p>
+        )}
       </motion.div>
 
       <motion.section {...fadeUp} transition={{ ...fadeUp.transition, delay: 0.05 }}

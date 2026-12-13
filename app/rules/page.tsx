@@ -5,13 +5,13 @@ import { fadeUp, btnPrimary } from "@/components/ui";
 
 const SECTIONS: [string, string[]][] = [
   ["Long pitch — international rules", [
-    "Full international cricket rules, with no changes.",
+    "Full international cricket rules, with no changes. Matches can be up to 50 overs.",
     "The ball after a no-ball is a free hit — only a run out can dismiss the batter.",
     "Bowling quota is automatic: each bowler may bowl at most one fifth of the total overs. 4 in a 20-over match, 2 in 10 overs, 10 in 50 overs.",
     "No bowler can bowl two overs in a row.",
   ]],
   ["Short pitch — local rules", [
-    "Almost the same rules, with two differences.",
+    "Almost the same rules, with two differences. Matches can be up to 20 overs.",
     "No free hit after a no-ball.",
     "Hitting a six off a legal ball means the batter is OUT — no runs are added and the wicket falls. (A six off a no-ball is not out; the runs count.)",
     "The admin sets the bowling quota: the normal max per bowler, how many bowlers may exceed it, and up to how many overs. For example, in 8 overs one bowler may bowl 3 and the rest at most 2; in 10 overs two bowlers may bowl 3; in 12 overs one may bowl 4 and the rest at most 3.",
