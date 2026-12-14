@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Copy, KeyRound, Loader2, Share2, Users, X } from "lucide-react";
+import { Copy, Loader2, Share2, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { ensureTournamentCode, findTournamentByCode, listTournamentMembers, tournamentAccess, type TournamentMember } from "@/lib/cloud";
 import { normalizeJoinCode } from "@/lib/join-code";
@@ -95,10 +95,10 @@ function JoinTournamentModal({ onClose }: { onClose: () => void }) {
       onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Join tournament"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-t-3xl bg-surface p-6 sm:rounded-3xl">
+        className="w-full max-w-md rounded-t-2xl bg-surface p-6 sm:rounded-2xl">
         <div className="flex items-start justify-between gap-3">
           <h2 className="flex items-center gap-2 text-xl font-extrabold">
-            <KeyRound size={20} className="text-brand" /> Join tournament
+            Join tournament
           </h2>
           <button type="button" onClick={onClose} aria-label="Close"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface2 text-muted transition hover:text-ink">
@@ -176,9 +176,9 @@ export function TournamentCodePanel({ tournamentId }: { tournamentId: string }) 
   }, [tournamentId, mode, user, access]);
 
   if (mode !== "cloud" || !user) return (
-    <div className="mt-5 rounded-3xl border border-dashed border-line bg-surface p-5">
+    <div className="mt-5 rounded-2xl border border-dashed border-line bg-surface p-5">
       <h2 className="flex items-center gap-2 font-extrabold">
-        <KeyRound size={19} className="text-brand" /> Tournament join code
+        Tournament join code
       </h2>
       <p className="mt-1 text-sm leading-relaxed text-muted">
         Log in as the organizer to get a room code like <b className="text-ink">WL-7K4P9Q</b> for
@@ -200,9 +200,9 @@ export function TournamentCodePanel({ tournamentId }: { tournamentId: string }) 
   };
 
   return (
-    <div className="mt-5 rounded-3xl border border-brand/25 bg-brand/[0.04] p-5">
+    <div className="mt-5 rounded-2xl border border-brand/25 bg-brand/[0.04] p-5">
       <h2 className="flex items-center gap-2 font-extrabold">
-        <KeyRound size={19} className="text-brand" /> Tournament join code
+        Tournament join code
       </h2>
       {access === "viewer" || access === "scorer" ? (
         <p className="mt-1 text-sm text-muted">
@@ -219,7 +219,7 @@ export function TournamentCodePanel({ tournamentId }: { tournamentId: string }) 
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2.5">
             <button onClick={() => copy(code, "code")} className={btnGhost}>
-              {copied === "code" ? <><Check size={16} /> Copied</> : <><Copy size={16} /> Copy code</>}
+              {copied === "code" ? "Copied" : <><Copy size={16} /> Copy code</>}
             </button>
             <button onClick={share} className={btnPrimary}>
               <Share2 size={16} /> {copied === "share" ? "Copied" : "Share code"}
@@ -234,7 +234,7 @@ export function TournamentCodePanel({ tournamentId }: { tournamentId: string }) 
         <p className="mt-2 text-sm font-semibold text-muted">Loading your join code...</p>
       )}
       <h3 className="mb-2 mt-5 flex items-center gap-2 text-sm font-extrabold uppercase tracking-wide text-muted">
-        <Users size={16} /> Joined players{members ? ` (${members.length})` : ""}
+        Joined players{members ? ` (${members.length})` : ""}
       </h3>
       {members === null
         ? <p className="text-sm text-muted">Loading...</p>

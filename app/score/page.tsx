@@ -257,7 +257,7 @@ function Scorer() {
           const first = summarise(match.innings[0]);
           const firstTeam = data.teams.find((t) => t.id === match.innings[0].battingTeamId);
           return (
-            <div className="mt-4 rounded-3xl border-2 border-brand/40 bg-surface p-5 text-center">
+            <div className="mt-4 rounded-2xl border-2 border-brand/40 bg-surface p-5 text-center">
               <p className="text-[12px] font-extrabold uppercase tracking-[0.14em] text-accent">Innings complete</p>
               <p className="mt-1.5 text-xl font-extrabold">
                 {firstTeam?.name} {first.runs}/{first.wickets} ({first.oversText} {first.legalBalls === 6 ? "over" : "overs"})
@@ -415,7 +415,7 @@ function Scorer() {
       </AnimatePresence>
 
       {/* Score header */}
-      <section className="relative overflow-hidden rounded-3xl border border-line bg-surface p-4">
+      <section className="relative overflow-hidden rounded-2xl border border-line bg-surface p-4">
         <div className="flex items-center gap-3">
           <TeamBadge team={batTeam} size={44} />
           <div className="min-w-0 flex-1">
@@ -502,7 +502,7 @@ function Scorer() {
 
       {/* Next-batter picker */}
       {inn.awaitingBatter && !inn.completed && (
-        <section className="mt-4 rounded-3xl border-2 border-brand/40 bg-surface p-4">
+        <section className="mt-4 rounded-2xl border-2 border-brand/40 bg-surface p-4">
           <h2 className="mb-3 text-lg font-extrabold">Who is the next batter?</h2>
           <div className="grid gap-2">
             {availableBatters.map((p) => (
@@ -578,7 +578,7 @@ function Scorer() {
 
       {/* Next-bowler picker with quota */}
       {inn.awaitingBowler && !inn.completed && !inn.awaitingBatter && (
-        <section className="mt-4 rounded-3xl border-2 border-brand/40 bg-surface p-4">
+        <section className="mt-4 rounded-2xl border-2 border-brand/40 bg-surface p-4">
           <h2 className="mb-1 text-lg font-extrabold">Who bowls the next over?</h2>
           <p className="mb-3 text-[13px] text-muted">The bowler who bowled the previous over and bowlers out of quota are not shown.</p>
           <div className="grid gap-2">
@@ -653,7 +653,7 @@ function Scorer() {
       )}
 
       {inn.completed && (
-        <section className="mt-4 rounded-3xl border border-line bg-surface p-4 text-center">
+        <section className="mt-4 rounded-2xl border border-line bg-surface p-4 text-center">
           <h2 className="text-xl font-extrabold">
             {match.status === "completed" ? match.result : "Innings complete"}
           </h2>
@@ -750,7 +750,7 @@ function Scorer() {
               initial={{ y: 60 }} animate={{ y: 0 }}
               exit={{ opacity: 0, transition: { duration: 0.01 } }}
               transition={{ type: "spring", stiffness: 340, damping: 32 }}
-              className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-4 sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl"
+              className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface p-4 sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl"
               onClick={(e) => e.stopPropagation()}>
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-lg font-extrabold">How was the batter out?</h2>

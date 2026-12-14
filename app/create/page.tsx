@@ -2,7 +2,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Play, SkipForward } from "lucide-react";
 import { useStore } from "@/lib/store";
 import {
   clampOvers, formatLabel, MAX_OVERS, overPresets, parseCustomOvers,
@@ -279,7 +278,7 @@ function TeamSquadEditor({ title, fallbackName, name, onName, names, onNames,
   const filled = names.slice(0, pps).map((n) => n.trim().toLowerCase()).filter(Boolean);
   const hasDuplicates = new Set(filled).size !== filled.length;
   return (
-    <section className="rounded-3xl border border-line bg-surface p-3">
+    <section className="rounded-2xl border border-line bg-surface p-3">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-base font-extrabold tracking-tight">{title}</h3>
       </div>
@@ -666,7 +665,7 @@ function CreateInner() {
                 <input value={venue} onChange={(e) => setVenue(e.target.value)}
                   placeholder="e.g. Halishahar Math" className={inputCls} /></div>
               <button onClick={createTournamentMatch} className={`${btnPrimary} min-h-14 w-full text-lg`}>
-                <Play size={20} /> Create match and start scoring
+                Create match and start scoring
               </button>
             </div>
           ) : (
@@ -697,7 +696,7 @@ function CreateInner() {
               {matchStep === 3 && (
                 <>
                   <p className="text-[13px] font-semibold leading-snug text-muted">
-                    Names now, or skip and start fast — skipped players become Player 1, Player 2, Player 3…
+                    Add names now, or skip — skipped players become Player 1, Player 2, Player 3…
                   </p>
                   <div className="grid grid-cols-2 gap-1 rounded-2xl bg-surface2 p-1.5" role="tablist"
                     aria-label="Choose team">
@@ -729,7 +728,7 @@ function CreateInner() {
                     <button type="button"
                       onClick={() => { setSkipA(true); setSkipB(true); }}
                       className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand/50 bg-surface text-sm font-extrabold text-brand transition active:scale-[0.98]">
-                      <SkipForward size={19} /> Skip both player lists — start fast
+                      Skip both player lists
                     </button>
                   )}
                 </>
@@ -748,7 +747,7 @@ function CreateInner() {
                             {label}
                             {tossWinner === side && (
                               <span className="inline-flex items-center gap-1 text-[12px] font-extrabold uppercase tracking-wide text-brand">
-                                <Check size={14} /> Won the toss
+                                Won the toss
                               </span>
                             )}
                           </button>
@@ -783,7 +782,7 @@ function CreateInner() {
                       placeholder="e.g. Halishahar Math" className={inputCls} /></div>
                   <button onClick={createQuickMatch} disabled={!tossWinner || !tossDecision}
                     className={`${btnPrimary} min-h-16 w-full text-xl disabled:cursor-not-allowed disabled:opacity-40 [@media(max-height:700px)]:min-h-12 [@media(max-height:700px)]:text-lg`}>
-                    <Play size={22} /> Start match
+                    Start match
                   </button>
                 </>
               )}

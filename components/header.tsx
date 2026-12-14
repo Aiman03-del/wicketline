@@ -105,7 +105,7 @@ export function Header() {
       {/* Mobile bottom nav — one-thumb reachable */}
       {moreOpen && (
         <div className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setMoreOpen(false)}>
-          <div className="absolute inset-x-3 bottom-20 overflow-hidden rounded-3xl border border-line bg-surface py-2 shadow-xl"
+          <div className="absolute inset-x-3 bottom-20 overflow-hidden rounded-2xl border border-line bg-surface py-2 shadow-xl"
             onClick={(e) => e.stopPropagation()}>
             {MORE_LINKS.map(({ href, label }) => (
               <Link key={href} href={href} onClick={() => setMoreOpen(false)}
@@ -147,7 +147,7 @@ export function Header() {
               initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
               exit={{ y: 40, opacity: 0, transition: { duration: 0.12 } }}
               transition={{ type: "spring", stiffness: 320, damping: 30 }}
-              className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl"
+              className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface p-5 sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl"
               onClick={(e) => e.stopPropagation()}>
               <div className="mb-1 flex items-start justify-between">
                 <h2 className="text-xl font-extrabold">{user ? "Your account" : "Supervisor login"}</h2>

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Award, ChevronDown, Trophy } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { manOfTheMatch } from "@/lib/awards";
 import type { Match, Team } from "@/lib/types";
 
@@ -22,9 +22,9 @@ export function ManOfMatchCard({ match, teams, onOverride }: {
     .flatMap((t) => t.players.map((p) => ({ ...p, teamName: t.name })));
 
   return (
-    <section className="mt-4 rounded-3xl border-2 border-accent/60 bg-surface p-5 text-left">
+    <section className="mt-4 rounded-2xl border-2 border-accent/60 bg-surface p-5 text-left">
       <p className="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.14em] text-accent">
-        <Trophy size={16} /> Man of the Match
+        Man of the Match
       </p>
       <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight">{winner.name}</h2>
       <p className="text-sm font-semibold text-muted">
@@ -90,7 +90,7 @@ export function ManOfMatchCard({ match, teams, onOverride }: {
       {!onOverride ? null : !changing ? (
         <button type="button" onClick={() => setChanging(true)}
           className="mt-2 flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand">
-          <Award size={16} /> Change Man of the Match
+          Change Man of the Match
         </button>
       ) : (
         <div className="mt-3 border-t border-line pt-3">

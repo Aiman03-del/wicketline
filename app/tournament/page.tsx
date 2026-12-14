@@ -3,7 +3,6 @@ import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Crown, PlusCircle } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { plural, pointsTable, quotaSummary } from "@/lib/engine";
 import { championId, nextStage, tournamentType, typeLabel } from "@/lib/formats";
@@ -108,12 +107,12 @@ function TournamentDetail() {
         {champion && (
           <motion.p initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
             className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-accent/15 px-4 py-2.5 font-extrabold text-accent">
-            <Crown size={20} /> Champion: {champion.name}
+            Champion: {champion.name}
           </motion.p>
         )}
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href={`/create?tab=match&tournament=${t.id}`} className={btnPrimary}>
-            <PlusCircle size={18} /> Add a match to this tournament
+            Add a match to this tournament
           </Link>
           <Link href="/rules" className={btnGhost}>Match rules</Link>
         </div>

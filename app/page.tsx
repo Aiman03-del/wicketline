@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { EmptyState, fadeUp, LoadingSkeleton, MatchCard, btnGhost, btnPrimary } from "@/components/ui";
 import { LogoZoom } from "@/components/logo-zoom";
@@ -96,7 +95,7 @@ export default function Home() {
             <>
               <div className="mb-3 flex items-center justify-end">
                 <Link href="/tournaments" className="flex items-center gap-1 text-sm font-bold text-brand">
-                  View all <ArrowRight size={15} />
+                  View all
                 </Link>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">

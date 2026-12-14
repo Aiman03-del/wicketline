@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Trophy } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { EmptyState, fadeUp, LoadingSkeleton, btnPrimary } from "@/components/ui";
 import { JoinTournamentButton } from "@/components/join-code";
@@ -13,7 +12,7 @@ export default function Tournaments() {
     <div className="mx-auto max-w-5xl px-4 py-3">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight">
-          <Trophy className="text-brand" /> Tournaments
+          Tournaments
         </h1>
         <div className="grid w-full grid-cols-2 gap-2.5 sm:w-auto">
           <Link href="/create?tab=tournament" className={`${btnPrimary} min-h-14 px-2! text-sm whitespace-nowrap`}>Create tournament</Link>

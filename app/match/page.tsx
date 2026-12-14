@@ -75,7 +75,7 @@ function MatchCentre() {
       </motion.div>
 
       <motion.section {...fadeUp} transition={{ ...fadeUp.transition, delay: 0.05 }}
-        className="mt-6 rounded-3xl border border-line bg-surface p-5 md:p-7">
+        className="mt-6 rounded-2xl border border-line bg-surface p-5 md:p-7">
         {[teamA, teamB].map((team) => {
           const inn = match.innings.find((i) => i.battingTeamId === team?.id);
           const s = inn?.started ? summarise(inn) : null;

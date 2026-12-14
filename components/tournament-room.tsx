@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Check, Crown, KeyRound, Trophy, Users } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { findTournamentByCode, joinTournament, type PublicTournament } from "@/lib/cloud";
 import { deviceId } from "@/lib/join-code";
@@ -84,7 +83,7 @@ export function TournamentRoom({ code }: { code: string }) {
     <div className="mx-auto max-w-5xl px-4 py-8">
       <motion.div {...fadeUp}>
         <p className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-accent">
-          <Trophy size={15} /> Tournament room · {code}
+          Tournament room · {code}
         </p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight md:text-4xl">{t.name}</h1>
         <p className="mt-1.5 text-muted">
@@ -93,7 +92,7 @@ export function TournamentRoom({ code }: { code: string }) {
         </p>
         {champion && (
           <p className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-accent/15 px-4 py-2.5 font-extrabold text-accent">
-            <Crown size={20} /> Champion: {champion.name}
+            Champion: {champion.name}
           </p>
         )}
         {mine && (
@@ -103,9 +102,8 @@ export function TournamentRoom({ code }: { code: string }) {
         )}
       </motion.div>
 
-      <div className="mt-6 rounded-3xl border border-brand/25 bg-brand/[0.04] p-5">
+      <div className="mt-6 rounded-2xl border border-brand/25 bg-brand/[0.04] p-5">
         <h2 className="flex items-center gap-2 font-extrabold">
-          <KeyRound size={19} className="text-brand" />
           {joinedName ? `You are in, ${joinedName}` : "Join this tournament"}
         </h2>
         <p className="mt-1 text-sm text-muted">
@@ -128,7 +126,7 @@ export function TournamentRoom({ code }: { code: string }) {
             className="min-h-14 flex-1 rounded-2xl border border-line bg-surface px-4 text-lg font-bold placeholder:font-semibold placeholder:text-muted/60" />
           <button onClick={() => void join()} disabled={busy}
             className={`${btnPrimary} min-h-14 px-7 text-base disabled:opacity-50`}>
-            {busy ? "Joining..." : joinedName ? <><Check size={18} /> Update name</> : "Join"}
+            {busy ? "Joining..." : joinedName ? "Update name" : "Join"}
           </button>
         </div>
         )}
@@ -140,7 +138,7 @@ export function TournamentRoom({ code }: { code: string }) {
         )}
         {err && <p className="mt-2 text-sm font-bold text-live">{err}</p>}
         <h3 className="mb-2 mt-5 flex items-center gap-2 text-sm font-extrabold uppercase tracking-wide text-muted">
-          <Users size={16} /> Joined players ({room.members.length})
+          Joined players ({room.members.length})
         </h3>
         <MembersList members={room.members} />
       </div>

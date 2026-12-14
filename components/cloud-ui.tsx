@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Check, Copy, Link2, ShieldCheck, UserPlus, X } from "lucide-react";
+import { Copy, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { createInvite, liveSlug, matchAccess } from "@/lib/cloud";
 import { btnGhost, btnPrimary } from "./ui";
@@ -12,7 +12,7 @@ export function ImportPrompt() {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4">
       <div role="dialog" aria-label="Import your data"
-        className="w-full max-w-md rounded-t-3xl bg-surface p-6 sm:rounded-3xl">
+        className="w-full max-w-md rounded-t-2xl bg-surface p-6 sm:rounded-2xl">
         <h2 className="text-xl font-extrabold">Import your saved data?</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted">
           You have teams, matches or tournaments saved before logging in.
@@ -55,7 +55,7 @@ export function LoginModal({ title, message, onClose, onDone }: {
       onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title ?? "Log in"}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl">
+        className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface p-5 sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl">
         <div className="mb-1 flex items-start justify-between gap-3">
           <h2 className="text-xl font-extrabold">{title ?? "Log in"}</h2>
           <button onClick={onClose} aria-label="Close"
@@ -161,27 +161,27 @@ export function ShareLive({ matchId }: { matchId: string }) {
   return (
     <div className="relative">
       <button onClick={() => setOpen(!open)} className={btnGhost}>
-        <Link2 size={16} /> Live link
+        Live link
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-[min(92vw,360px)] rounded-3xl border border-line bg-surface p-4 shadow-xl">
+        <div className="absolute right-0 z-40 mt-2 w-[min(92vw,360px)] rounded-2xl border border-line bg-surface p-4 shadow-xl">
           <div className="mb-2 flex items-center justify-between">
-            <b className="flex items-center gap-1.5 text-sm"><ShieldCheck size={16} /> Public live link</b>
+            <b className="flex items-center gap-1.5 text-sm">Public live link</b>
             <button onClick={() => setOpen(false)} aria-label="Close"
               className="flex h-8 w-8 items-center justify-center rounded-full bg-surface2"><X size={15} /></button>
           </div>
           <p className="break-all rounded-xl bg-surface2 p-2.5 text-xs font-semibold">{url}</p>
           <button onClick={() => copy(url, "link")} className={`${btnPrimary} mt-2 w-full`}>
-            {copied === "link" ? <><Check size={16} /> Copied</> : <><Copy size={16} /> Copy live link</>}
+            {copied === "link" ? "Copied" : <><Copy size={16} /> Copy live link</>}
           </button>
           {access?.owner && (
             <>
               <p className="mt-3 text-xs font-bold text-muted">Invite (they log in, then join this match):</p>
               <div className="mt-1.5 grid grid-cols-2 gap-2">
                 <button onClick={() => makeInvite("scorer")} className={btnGhost}>
-                  <UserPlus size={15} /> Scorer</button>
+                  Scorer</button>
                 <button onClick={() => makeInvite("viewer")} className={btnGhost}>
-                  <UserPlus size={15} /> Viewer</button>
+                  Viewer</button>
               </div>
               {invite && (
                 <button onClick={() => copy(invite, "invite")}

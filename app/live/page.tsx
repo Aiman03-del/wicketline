@@ -75,7 +75,7 @@ function Live() {
       )}
       {joined && <p className="mb-4 rounded-2xl bg-surface2 p-4 text-sm font-semibold">{joined}</p>}
       {err && <p className="mb-4 rounded-2xl bg-live/10 p-4 text-sm font-semibold text-live">{err}</p>}
-      <div className="rounded-3xl bg-brand p-5 text-white shadow-lg">
+      <div className="rounded-2xl bg-brand p-5 text-white shadow-lg">
         <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-white/70">
           <span>{match.name} · {match.format === "short" ? "Short pitch" : "Long pitch"} · {match.overs} overs</span>
           {match.status === "live" && <span className="flex items-center gap-1.5"><LiveDot /> Live</span>}
@@ -108,7 +108,7 @@ function Live() {
       </div>
 
       {sum && inn?.started && (
-        <div className="mt-4 rounded-3xl border border-line bg-surface p-5">
+        <div className="mt-4 rounded-2xl border border-line bg-surface p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <b>{bat?.name} innings</b>
             <span className="text-sm font-bold text-muted">CRR {sum.crr.toFixed(2)}</span>
