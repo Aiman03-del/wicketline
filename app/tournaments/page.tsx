@@ -16,7 +16,7 @@ export default function Tournaments() {
           <Trophy className="text-brand" /> Tournaments
         </h1>
         <div className="grid w-full grid-cols-2 gap-2.5 sm:w-auto">
-          <Link href="/create?tab=tournament" className={`${btnPrimary} min-h-14 px-2! text-sm whitespace-nowrap`}><Trophy size={18} /> Create tournament</Link>
+          <Link href="/create?tab=tournament" className={`${btnPrimary} min-h-14 px-2! text-sm whitespace-nowrap`}>Create tournament</Link>
           <JoinTournamentButton className={`${btnPrimary} min-h-14 px-2! text-sm whitespace-nowrap`} />
         </div>
       </div>

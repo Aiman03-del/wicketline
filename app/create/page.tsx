@@ -627,7 +627,7 @@ function CreateInner() {
   );
 
 
-  const compactStep2 = tab === "match" && !tournament && matchStep === 3;
+  const compactStep2 = tab === "match" && !tournament && (matchStep === 3 || matchStep === 4);
   return (
     <div className="mx-auto max-w-3xl px-4 py-2">
       {!compactStep2 && (<>
@@ -743,7 +743,7 @@ function CreateInner() {
                         .map(([side, label]) => (
                           <button key={side} type="button" aria-pressed={tossWinner === side}
                             onClick={() => setTossWinner(side)}
-                            className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 p-3 text-lg font-extrabold transition active:scale-[0.98] ${
+                            className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 p-3 text-lg font-extrabold transition active:scale-[0.98] [@media(max-height:700px)]:min-h-12 [@media(max-height:700px)]:p-2 [@media(max-height:700px)]:text-base ${
                               tossWinner === side ? "border-brand bg-brand/10 shadow-[inset_0_0_0_1px_var(--brand)]" : "border-line bg-surface"}`}>
                             {label}
                             {tossWinner === side && (
@@ -765,7 +765,7 @@ function CreateInner() {
                       {([["bat", "Bat first"], ["bowl", "Bowl first"]] as const).map(([choice, label]) => (
                         <button key={choice} type="button" aria-pressed={tossDecision === choice}
                           onClick={() => setTossDecision(choice)}
-                          className={`min-h-20 rounded-2xl border-2 p-3 text-lg font-extrabold transition active:scale-[0.98] ${
+                          className={`min-h-20 rounded-2xl border-2 p-3 text-lg font-extrabold transition active:scale-[0.98] [@media(max-height:700px)]:min-h-12 [@media(max-height:700px)]:p-2 [@media(max-height:700px)]:text-base ${
                             tossDecision === choice ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>
                           {label}
                         </button>
@@ -773,7 +773,7 @@ function CreateInner() {
                     </div>
                   </section>
                   {tossWinner && tossDecision && (
-                    <p className="rounded-2xl bg-brand/5 px-4 py-3.5 text-center font-bold">
+                    <p className="rounded-2xl bg-brand/5 px-4 py-3.5 text-center font-bold [@media(max-height:700px)]:py-2">
                       {(tossWinner === "A") === (tossDecision === "bat")
                         ? (newA.trim() || "Team A") : (newB.trim() || "Team B")} will bat first.
                     </p>
@@ -782,7 +782,7 @@ function CreateInner() {
                     <input value={venue} onChange={(e) => setVenue(e.target.value)}
                       placeholder="e.g. Halishahar Math" className={inputCls} /></div>
                   <button onClick={createQuickMatch} disabled={!tossWinner || !tossDecision}
-                    className={`${btnPrimary} min-h-16 w-full text-xl disabled:cursor-not-allowed disabled:opacity-40`}>
+                    className={`${btnPrimary} min-h-16 w-full text-xl disabled:cursor-not-allowed disabled:opacity-40 [@media(max-height:700px)]:min-h-12 [@media(max-height:700px)]:text-lg`}>
                     <Play size={22} /> Start match
                   </button>
                 </>

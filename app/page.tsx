@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Play, Trophy } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { EmptyState, fadeUp, LoadingSkeleton, MatchCard, btnGhost, btnPrimary } from "@/components/ui";
 import { LogoZoom } from "@/components/logo-zoom";
@@ -11,8 +11,8 @@ import { JoinTournamentButton } from "@/components/join-code";
 const HOME_TABS = [
   ["live", "Live now"],
   ["tournaments", "Tournaments"],
-  ["upcoming", "Upcoming matches"],
-  ["results", "Recent results"],
+  ["upcoming", "Upcoming"],
+  ["results", "Results"],
 ] as const;
 type HomeTab = (typeof HOME_TABS)[number][0];
 
@@ -24,12 +24,6 @@ export default function Home() {
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = data.matches.filter((m) => m.status === "upcoming" && m.date >= today);
   const results = data.matches.filter((m) => m.status === "completed").slice().reverse();
-  const counts: Record<HomeTab, number> = {
-    live: live.length,
-    tournaments: data.tournaments.length,
-    upcoming: upcoming.length,
-    results: results.length,
-  };
   const defaultTab: HomeTab = live.length > 0 ? "live"
     : data.tournaments.length > 0 ? "tournaments"
     : results.length > 0 ? "results"
@@ -46,8 +40,8 @@ export default function Home() {
         </h1>
         <p className="mt-1.5 max-w-xl text-sm leading-snug text-muted">Score ball by ball from your phone. Table, NRR and bracket are automatic.</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Link href="/create" className={btnPrimary}><Play size={18} /> Start a match</Link>
-          <Link href="/create?tab=tournament" className={btnGhost}><Trophy size={17} /> Create tournament</Link>
+          <Link href="/create" className={btnPrimary}>Start a match</Link>
+          <Link href="/create?tab=tournament" className={btnGhost}>Create tournament</Link>
           <JoinTournamentButton className={btnGhost} />
         </div>
         </div>
@@ -65,7 +59,7 @@ export default function Home() {
         {HOME_TABS.map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={active === key}
             onClick={() => setTab(key)}
-            className={`relative flex min-h-12 flex-col items-center justify-center rounded-xl px-1 py-1 text-[11px] font-extrabold leading-tight transition sm:text-sm ${
+            className={`relative flex min-h-11 items-center justify-center rounded-xl px-0.5 py-1 text-[11px] font-extrabold leading-none tracking-tight whitespace-nowrap transition sm:px-1 sm:text-sm ${
               active === key ? "text-white" : "text-muted hover:text-ink"}`}>
             {active === key && (
               <motion.span layoutId="home-pill" className="absolute inset-0 rounded-xl bg-brand"
@@ -77,9 +71,6 @@ export default function Home() {
               )}
               {label}
             </span>
-            <span className={`relative text-[11px] font-bold leading-none ${active === key ? "text-white/85" : "text-muted"}`}>
-              {counts[key]}
-            </span>
           </button>
         ))}
       </div>
@@ -88,8 +79,7 @@ export default function Home() {
         {active === "live" && (
           live.length === 0 ? (
             <EmptyState title="No live matches"
-              hint="Start a match and the live score will appear here."
-              action={<Link href="/create" className={btnPrimary}>Start a match</Link>} />
+              hint="Start a match and the live score will appear here." />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               {live.map((m, i) => <MatchCard key={m.id} match={m} teams={data.teams} index={i} />)}
@@ -144,8 +134,7 @@ export default function Home() {
         {active === "upcoming" && (
           upcoming.length === 0 ? (
             <EmptyState title="No upcoming matches"
-              hint="Fixtures you create will wait for you here."
-              action={<Link href="/create" className={btnPrimary}>Start a match</Link>} />
+              hint="Fixtures you create will wait for you here." />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               {upcoming.map((m, i) => <MatchCard key={m.id} match={m} teams={data.teams} index={i} />)}
@@ -156,8 +145,7 @@ export default function Home() {
         {active === "results" && (
           results.length === 0 ? (
             <EmptyState title="No results yet"
-              hint="Finished matches and their results will appear here."
-              action={<Link href="/create" className={btnPrimary}>Start a match</Link>} />
+              hint="Finished matches and their results will appear here." />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               {results.map((m, i) => <MatchCard key={m.id} match={m} teams={data.teams} index={i} />)}

@@ -36,7 +36,7 @@ export function JoinTournamentButton({ className }: { className?: string }) {
     <>
       <button type="button" onClick={start}
         className={className ?? btnPrimary}>
-        <KeyRound size={17} /> Join tournament
+        Join tournament
       </button>
       {step === "login" && (
         <LoginModal title="Log in to join"
