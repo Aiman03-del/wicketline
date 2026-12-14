@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { Download } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { fadeUp, LoadingSkeleton, MatchCard, btnGhost, btnPrimary } from "@/components/ui";
 import { JoinTournamentButton } from "@/components/join-code";
@@ -48,6 +49,11 @@ export default function Home() {
           <Link href="/create?tab=tournament" className={`${btnGhost} min-h-13 rounded-2xl`}>Start tournament</Link>
           <JoinTournamentButton className={`${btnGhost} min-h-13 rounded-2xl`} />
         </div>
+        <a href="https://github.com/Aiman03-del/wicketline-app/releases/latest/download/wicketline.apk"
+          className="mt-2.5 flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-accent/50 bg-surface text-sm font-bold text-brand transition-opacity hover:border-accent active:opacity-80">
+          <Download size={17} aria-hidden />
+          Download Android App
+        </a>
       </motion.section>
 
       <div className="mt-5 flex gap-5 overflow-x-auto border-b border-line" role="tablist"
