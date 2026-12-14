@@ -1,7 +1,6 @@
--- Wicketline Phase 2 schema. Run once in the SQL editor of the existing
--- "brainiacs" Supabase project (ap-southeast-1), which hosts Wicketline
--- alongside Brainiacs: every object is wl_-prefixed so nothing collides
--- with Brainiacs tables and the auth pool is shared. Nothing is paused.
+-- Wicketline Phase 2 schema. Run once in the SQL editor of the dedicated
+-- "wicketline" Supabase project (ap-south-1, Siam org, aimanuddin003
+-- account). Every object is wl_-prefixed.
 -- Free tier friendly: entity state stored as jsonb, RLS on every table.
 create extension if not exists pgcrypto;
 

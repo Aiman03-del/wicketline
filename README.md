@@ -42,19 +42,22 @@ swapped cleanly.
 
 ## Phase 2 — supervisor login + public live link (Supabase, free tier)
 
-1. Host project: the existing **`brainiacs`** Supabase project
-   (ap-southeast-1). The free-plan project limit is full, and nothing gets
-   paused — Wicketline lives alongside Brainiacs with every table/RPC
-   `wl_`-prefixed (`wl_matches`, `wl_claim_scorer`, ...) and a shared auth
-   pool, so the two apps never collide. Note: free projects pause after
+1. Host project: the dedicated **`wicketline`** Supabase project
+   (ap-south-1, Mumbai) in the **Siam** organization of the
+   aimanuddin003@gmail.com account. Every table/RPC is `wl_`-prefixed
+   (`wl_matches`, `wl_claim_scorer`, ...). Note: free projects pause after
    ~1 week of inactivity; open the Supabase dashboard to wake it.
-2. In the **brainiacs** project: SQL Editor -> run `supabase/schema.sql`
+2. In the **wicketline** project: SQL Editor -> run `supabase/schema.sql`
    once (wl_ tables, RLS, scorer-lock and invite RPCs, realtime on
    `wl_matches`). The script is idempotent and safe to re-run.
 3. Authentication -> Providers: Email on. For instant signup during testing,
    turn OFF "Confirm email". Google: enable and add the Google OAuth client;
    add redirect URLs `https://wicketline.vercel.app` and `http://localhost:3000`.
    Authentication -> URL Configuration: Site URL `https://wicketline.vercel.app`.
+   Google caveat: the OAuth client currently lives in the Visimet Google
+   Cloud project (account project limit), so the consent screen is
+   Visimet-branded and under verification with a 100-login limit until
+   verified/rebranded or moved to a dedicated GCP project.
 4. Project Settings -> API: copy Project URL + publishable/anon key into
    Vercel env `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    (Production) and local `.env.local`. NEVER use the service-role key here.
