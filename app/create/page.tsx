@@ -11,6 +11,7 @@ import type { Format, Match, Quota, Team, Tournament, TournamentType } from "@/l
 import { TOURNAMENT_TYPES, initialFixtures } from "@/lib/formats";
 import { uid } from "@/lib/types";
 import { inputCls, labelCls, LoadingSkeleton, btnGhost, btnPrimary } from "@/components/ui";
+import { DeleteButton } from "@/components/delete-button";
 
 const COLORS = ["#14532d", "#7c2d12", "#1e3a5f", "#713f12", "#581c87", "#831843", "#0f766e", "#374151"];
 
@@ -389,7 +390,7 @@ const TABS = [["match", "Quick match"], ["tournament", "Tournament"], ["team", "
 function CreateInner() {
   const router = useRouter();
   const params = useSearchParams();
-  const { data, update } = useStore();
+  const { data, update, ready } = useStore();
   const [tab, setTab] = useState<(typeof TABS)[number][0]>(
     TABS.some(([k]) => k === params.get("tab"))
       ? (params.get("tab") as (typeof TABS)[number][0]) : "match");
@@ -468,7 +469,7 @@ function CreateInner() {
   const tournament = useMemo(
     () => data?.tournaments.find((t) => t.id === tournamentId), [data, tournamentId]);
 
-  if (!data) return <LoadingSkeleton />;
+  if (!data || !ready) return <LoadingSkeleton />;
 
   const resolveTeam = (existingId: string, newName: string, color: string,
     draft: typeof data, fallbackName: string): Team | null => {
@@ -930,6 +931,8 @@ function CreateInner() {
                           }}
                           className="min-h-11 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 font-semibold transition hover:border-line focus:border-brand focus:outline-none" />
                         <span className="shrink-0 text-muted">{t.players.length} players</span>
+                        <DeleteButton kind="team" id={t.id} name={t.name}
+                          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-live/50 bg-surface px-3 text-[13px] font-bold text-live transition hover:border-live active:scale-[0.98]" />
                       </li>
                     ))}
                   </ul>

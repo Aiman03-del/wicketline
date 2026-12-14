@@ -100,7 +100,7 @@ export interface PatternOption {
 function patternDescription(q: Quota): string {
   if (q.exceedCount === 0) return `Every bowler up to ${plural(q.normalMax, "over")}`;
   const who = q.exceedCount === 1 ? "One bowler" : `${q.exceedCount} bowlers`;
-  return `${who} up to ${plural(q.exceedMax, "over")}, everyone else up to ${q.normalMax}`;
+  return `${who} up to ${plural(q.exceedMax, "over")}, everyone else up to ${plural(q.normalMax, "over")}`;
 }
 
 /** Validate an advanced/custom quota. Returns a plain-English error or null.

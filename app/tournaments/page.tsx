@@ -4,10 +4,12 @@ import { motion } from "framer-motion";
 import { useStore } from "@/lib/store";
 import { EmptyState, fadeUp, LoadingSkeleton, btnPrimary } from "@/components/ui";
 import { JoinTournamentButton } from "@/components/join-code";
+import { championForCard } from "@/lib/formats";
+import { DeleteButton } from "@/components/delete-button";
 
 export default function Tournaments() {
-  const { data } = useStore();
-  if (!data) return <LoadingSkeleton />;
+  const { data, ready } = useStore();
+  if (!data || !ready) return <LoadingSkeleton />;
   return (
     <div className="mx-auto max-w-5xl px-4 py-3">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -26,11 +28,11 @@ export default function Tournaments() {
         <div className="grid gap-4 sm:grid-cols-2">
           {data.tournaments.map((t, i) => {
             const ms = data.matches.filter((m) => m.tournamentId === t.id);
-            const final = ms.find((m) => m.stage === "final" && m.status === "completed");
-            const champ = final?.winnerId ? data.teams.find((x) => x.id === final.winnerId) : undefined;
+            const champId = championForCard(t, ms);
+            const champ = champId ? data.teams.find((x) => x.id === champId) : undefined;
             const liveCount = ms.filter((m) => m.status === "live").length;
             return (
-              <motion.div key={t.id} {...fadeUp} transition={{ ...fadeUp.transition, delay: i * 0.05 }}>
+              <motion.div key={t.id} {...fadeUp} transition={{ ...fadeUp.transition, delay: i * 0.05 }} className="flex flex-col gap-2">
                 <Link href={`/tournament?id=${t.id}`}
                   className="block rounded-2xl border border-line bg-surface p-5 transition hover:border-brand/50 hover:shadow-md">
                   <div className="flex items-start justify-between gap-3">
@@ -49,6 +51,7 @@ export default function Tournaments() {
                       : <span className="text-brand">{ms.filter((m) => m.status === "completed").length}/{ms.length} matches played</span>}
                   </p>
                 </Link>
+                <DeleteButton kind="tournament" id={t.id} name={t.name} />
               </motion.div>
             );
           })}

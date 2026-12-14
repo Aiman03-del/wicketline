@@ -1,4 +1,4 @@
-import { knockoutPlan } from "./engine";
+import { knockoutPlan, pointsTable } from "./engine";
 import type { Match, Stage, Tournament, TournamentType } from "./types";
 
 export interface TournamentTypeMeta {
@@ -194,6 +194,25 @@ export function nextStage(
 
 /** Champion team id once decided: final winner, or league table topper
  *  after every league match is complete. */
+/** Champion for list cards — every type, not only final-based ones. */
+export function championForCard(t: Tournament, matches: Match[]): string | undefined {
+  const rows = pointsTable(matches, t.teamIds);
+  const ranked = rows.map((r) => r.teamId);
+  const champ = championId(t, matches, ranked);
+  // League decided but table rows carry no points (thin/legacy innings
+  // data): fall back to most wins so the card still names a champion.
+  const type = tournamentType(t);
+  if ((type === "league" || type === "double-league") && champ
+      && rows.every((r) => r.points === 0)) {
+    const wins = new Map<string, number>();
+    for (const m of matches) if (m.status === "completed" && m.winnerId)
+      wins.set(m.winnerId, (wins.get(m.winnerId) ?? 0) + 1);
+    const best = [...wins.entries()].sort((a, b) => b[1] - a[1])[0];
+    if (best) return best[0];
+  }
+  return champ;
+}
+
 export function championId(t: Tournament, matches: Match[], ranked: string[]): string | undefined {
   const type = tournamentType(t);
   const final = matches.find((m) => m.stage === "final");

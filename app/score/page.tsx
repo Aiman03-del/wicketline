@@ -24,7 +24,7 @@ const WICKETS: { type: WicketType; label: string }[] = [
 
 function Scorer() {
   const id = useSearchParams().get("id");
-  const { data, update: updateRaw, mode, user } = useStore();
+  const { data, update: updateRaw, mode, user, ready, ensureMatch, flushSave } = useStore();
   const [extraMode, setExtraMode] = useState<ExtraType | null>(null);
   const [wicketOpen, setWicketOpen] = useState(false);
   const [runOutRuns, setRunOutRuns] = useState(0);
@@ -51,9 +51,20 @@ function Scorer() {
       setLock({ claimed: false, holder: "View only — you cannot change the score" }); return;
     }
     let alive = true;
-    const claim = () => claimScorer(matchIdForLock, user.name)
-      .then((r) => { if (alive) setLock(r); })
-      .catch(() => { if (alive) setLock({ claimed: false, holder: "Could not claim scoring — check connection" }); });
+    const claim = async (tries = 0): Promise<void> => {
+      try {
+        const r = await claimScorer(matchIdForLock, user.name);
+        if (alive) setLock(r);
+      } catch {
+        if (!alive) return;
+        if (tries < 3) { setTimeout(() => void claim(tries + 1), 1500 * (tries + 1)); return; }
+        // Owner can always score own match (RLS allows the save); a lock
+        // RPC failure must never kill scoring or reset the innings.
+        const a = matchAccess(matchIdForLock);
+        if (!a || a.owner) setLock({ claimed: true, holder: user.name });
+        else setLock({ claimed: false, holder: "Could not claim scoring — check connection and reload" });
+      }
+    };
     void claim();
     const beat = setInterval(claim, 20000);
     return () => { alive = false; clearInterval(beat); void releaseScorer(matchIdForLock); };
@@ -63,6 +74,9 @@ function Scorer() {
   const undoneTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const match = data?.matches.find((m) => m.id === id);
+  useEffect(() => {
+    if (ready && id && !match) void ensureMatch(id);
+  }, [ready, id, match, ensureMatch]);
   const teamA = data?.teams.find((t) => t.id === match?.teamAId);
   const teamB = data?.teams.find((t) => t.id === match?.teamBId);
   const inn: Innings | undefined = match?.innings[match.innings.length - 1];
@@ -76,7 +90,7 @@ function Scorer() {
     if (undoneTimer.current) clearTimeout(undoneTimer.current);
   }, []);
 
-  if (!data) return <LoadingSkeleton />;
+  if (!data || !ready) return <LoadingSkeleton />;
   if (!match || !teamA || !teamB) return (
     <div className="mx-auto max-w-5xl px-4 py-4">
       <EmptyState title="Match not found" action={<Link href="/" className={btnPrimary}>Go home</Link>} />
@@ -173,6 +187,7 @@ function Scorer() {
       next.result = r.text; next.winnerId = r.winnerId; next.status = "completed";
     }
     saveMatch(next);
+    if (next.status === "completed" || res.innings.completed) void flushSave();
     const announcement = ballOverlay(match.format, input, {
       inningsCompleted: res.innings.completed,
       resultText: next.status === "completed" ? next.result : undefined,
@@ -343,7 +358,7 @@ function Scorer() {
         <span className="flex items-center gap-2">
           <ShareLive matchId={match.id} />
           <span className="rounded-full bg-surface2 px-2.5 py-1 text-[11px] font-bold">
-            {match.format === "short" ? "SHORT PITCH" : "LONG PITCH"} · {match.overs} OVERS
+            {match.format === "short" ? "SHORT PITCH" : "LONG PITCH"} · {plural(match.overs, "OVER")}
           </span>
         </span>
       </div>
@@ -421,7 +436,9 @@ function Scorer() {
           <div className="min-w-0 flex-1">
             <p className="truncate font-extrabold">{batTeam.name}</p>
             <p className="text-sm text-muted">
-              {target ? `Target ${target} · Need ${plural(Math.max(0, target - summary.runs), "run")} off ${plural(ballsLeft, "ball")}`
+              {target ? target - summary.runs <= 0 ? `Target ${target} reached`
+                : ballsLeft <= 0 ? `Target ${target} · Innings over`
+                : `Target ${target} · Need ${plural(target - summary.runs, "run")} off ${plural(ballsLeft, "ball")}`
                 : `CRR ${summary.crr}`}
             </p>
           </div>

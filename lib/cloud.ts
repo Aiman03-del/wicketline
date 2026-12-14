@@ -73,11 +73,11 @@ export async function cloudLoad(userId: string): Promise<AppData> {
   return data;
 }
 
-let lastSaved = "";
+const lastSavedByUser = new Map<string,string>();
 export async function cloudSave(userId: string, data: AppData): Promise<void> {
   const sb = supabase(); if (!sb) return;
   const key = JSON.stringify(data);
-  if (key === lastSaved) return;
+  if (key === lastSavedByUser.get(userId)) return;
   const now = new Date().toISOString();
   const teamRows = data.teams
     .filter((t) => !data.matches.some((m) => access.get(m.id)?.owner === false &&
@@ -143,7 +143,7 @@ export async function cloudSave(userId: string, data: AppData): Promise<void> {
   await del("wl_matches", mIds.data, new Set(data.matches.map((m) => m.id)));
   await del("wl_tournaments", tourIds.data, new Set(data.tournaments.map((t) => t.id)));
   await del("wl_teams", tIds.data, new Set(ownTeams.map((t) => t.id)));
-  lastSaved = key;
+  lastSavedByUser.set(userId, key);
 }
 
 export async function claimScorer(matchId: string, name: string):
@@ -251,4 +251,17 @@ export async function listTournamentMembers(tournamentId: string): Promise<Tourn
   return (data ?? []).map((m) => ({
     displayName: m.display_name as string, role: m.role as string,
     createdAt: m.created_at as string }));
+}
+
+/** Fetch one match by id (direct URL in a new tab / signed-in data not in
+ *  the local list yet). Public rows are readable; RLS still applies. */
+export async function fetchMatchById(id: string): Promise<PublicMatch | null> {
+  const sb = supabase(); if (!sb) return null;
+  const { data, error } = await sb.from("wl_matches")
+    .select("state,scorer_name,slug").eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const st = data.state as { match: Match; teams: Team[] };
+  if (!access.has(id)) access.set(id, { owner: false, role: "viewer", slug: data.slug });
+  return { match: st.match, teams: st.teams ?? [], scorerName: data.scorer_name };
 }

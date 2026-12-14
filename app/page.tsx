@@ -6,6 +6,7 @@ import { useStore } from "@/lib/store";
 import { EmptyState, fadeUp, LoadingSkeleton, MatchCard, btnGhost, btnPrimary } from "@/components/ui";
 import { LogoZoom } from "@/components/logo-zoom";
 import { JoinTournamentButton } from "@/components/join-code";
+import { championForCard } from "@/lib/formats";
 
 const HOME_TABS = [
   ["live", "Live now"],
@@ -16,9 +17,9 @@ const HOME_TABS = [
 type HomeTab = (typeof HOME_TABS)[number][0];
 
 export default function Home() {
-  const { data } = useStore();
+  const { data, ready } = useStore();
   const [tab, setTab] = useState<HomeTab | null>(null);
-  if (!data) return <LoadingSkeleton />;
+  if (!data || !ready) return <LoadingSkeleton />;
   const live = data.matches.filter((m) => m.status === "live");
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = data.matches.filter((m) => m.status === "upcoming" && m.date >= today);
@@ -101,8 +102,8 @@ export default function Home() {
               <div className="grid gap-4 sm:grid-cols-2">
                 {data.tournaments.map((t, i) => {
                   const ms = data.matches.filter((m) => m.tournamentId === t.id);
-                  const final = ms.find((m) => m.stage === "final" && m.status === "completed");
-                  const champ = final?.winnerId ? data.teams.find((x) => x.id === final.winnerId) : undefined;
+                  const champId = championForCard(t, ms);
+                  const champ = champId ? data.teams.find((x) => x.id === champId) : undefined;
                   return (
                     <motion.div key={t.id} {...fadeUp} transition={{ ...fadeUp.transition, delay: i * 0.05 }}>
                       <Link href={`/tournament?id=${t.id}`}

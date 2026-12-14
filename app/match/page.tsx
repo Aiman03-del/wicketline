@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Link2, PencilLine, Play } from "lucide-react";
@@ -10,14 +10,23 @@ import { BallChip, EmptyState, fadeUp, LoadingSkeleton, ScoreFlip, TeamBadge, bt
 import { ManOfMatchCard } from "@/components/motm";
 import { ShareLive } from "@/components/cloud-ui";
 import type { Match } from "@/lib/types";
+import { DeleteButton } from "@/components/delete-button";
+import { useRouter } from "next/navigation";
 
 function MatchCentre() {
   const id = useSearchParams().get("id");
-  const { data, update } = useStore();
+  const { data, update, ready, user, ensureMatch } = useStore();
+  const router = useRouter();
   const [innTab, setInnTab] = useState(0);
   const [copied, setCopied] = useState(false);
-  if (!data) return <LoadingSkeleton />;
-  const match = data.matches.find((m) => m.id === id);
+  const [checking, setChecking] = useState(false);
+  const match = data?.matches.find((m) => m.id === id);
+  useEffect(() => {
+    if (!ready || !id || match) return;
+    setChecking(true);
+    void ensureMatch(id).finally(() => setChecking(false));
+  }, [ready, id, match, ensureMatch]);
+  if (!data || !ready || checking) return <LoadingSkeleton />;
   if (!match) return (
     <div className="mx-auto max-w-5xl px-4 py-4">
       <EmptyState title="Match not found" hint="This match may have been deleted, or the link is wrong."
@@ -104,7 +113,9 @@ function MatchCentre() {
                 ? `Innings complete · Target ${firstSummary.runs + 1} — ${chasingTeam?.name} needs ${plural(firstSummary.runs + 1, "run")} off ${plural(match.overs, "over")} to win`
                 : match.status === "live" && cur
                   ? target
-                    ? `Target ${target} · Need ${plural(Math.max(0, target - cur.runs), "run")} off ${plural(match.overs * 6 - cur.legalBalls, "ball")}${rrr ? ` · RRR ${rrr}` : ""}`
+                    ? target - cur.runs <= 0 ? `Target ${target} reached`
+                      : match.overs * 6 - cur.legalBalls <= 0 ? `Target ${target} · Innings over`
+                      : `Target ${target} · Need ${plural(target - cur.runs, "run")} off ${plural(match.overs * 6 - cur.legalBalls, "ball")}${rrr ? ` · RRR ${rrr}` : ""}`
                     : "First innings in progress"
                   : "The match has not started yet — the live score will appear here once scoring begins."}
           </p>
@@ -128,9 +139,16 @@ function MatchCentre() {
               {copied ? "Link copied" : "Copy match link"}
             </button>
           </div>
-          <p className="mt-2.5 text-[12px] text-muted">
-            Log in to get a public live link everyone can watch.
-          </p>
+          {!user && (
+            <p className="mt-2.5 text-[12px] text-muted">
+              Log in to get a public live link everyone can watch.
+            </p>
+          )}
+          <div className="mt-3">
+            <DeleteButton kind="match" id={match.id}
+              name={`${teamA?.name ?? "Team"} vs ${teamB?.name ?? "Team"}`}
+              onDeleted={() => router.push("/")} />
+          </div>
         </div>
       </motion.section>
 

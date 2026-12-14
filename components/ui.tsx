@@ -65,9 +65,10 @@ export function inningsLine(match: Match, teamId: string): string {
 export function MatchCard({ match, teams, index = 0 }: { match: Match; teams: Team[]; index?: number }) {
   const a = teams.find((t) => t.id === match.teamAId);
   const b = teams.find((t) => t.id === match.teamBId);
-  const liveInn = match.innings[match.innings.length - 1];
+  const innings = match.innings ?? [];
+  const liveInn = innings[innings.length - 1];
   const liveSummary = match.status === "live" && liveInn ? summarise(liveInn) : null;
-  const target = match.innings.length === 2 ? summarise(match.innings[0]).runs + 1 : undefined;
+  const target = innings.length === 2 ? summarise(innings[0]).runs + 1 : undefined;
   return (
     <motion.div {...fadeUp} transition={{ ...fadeUp.transition, delay: Math.min(index * 0.05, 0.3) }}>
       <Link href={`/match?id=${match.id}`}
@@ -85,21 +86,23 @@ export function MatchCard({ match, teams, index = 0 }: { match: Match; teams: Te
           )}
         </div>
         {[a, b].map((team) => (
-          <div key={team?.id} className="flex items-center gap-3 py-1.5">
+          <div key={team?.id ?? match.id} className="flex items-center gap-3 py-1.5">
             <TeamBadge team={team} size={34} />
             <span className={`flex-1 truncate text-[15px] ${match.winnerId === team?.id ? "font-bold" : "font-medium"}`}>
               {team?.name}
             </span>
             <span className="score-num text-[15px] font-bold">
-              {match.status === "upcoming" ? "" : inningsLine(match, team!.id)}
+              {match.status === "upcoming" || !team ? "" : inningsLine(match, team.id)}
             </span>
           </div>
         ))}
         <p className={`mt-2 text-[13px] ${match.status === "live" ? "font-semibold text-live" : "text-muted"}`}>
           {match.status === "completed" ? match.result
             : match.status === "live" && liveSummary
-              ? target && match.innings.length === 2
-                ? `Target ${target} · Need ${plural(Math.max(0, target - liveSummary.runs), "run")} off ${plural(match.overs * 6 - liveSummary.legalBalls, "ball")}`
+              ? target && innings.length === 2
+                ? target - liveSummary.runs <= 0 ? `Target ${target} reached`
+                  : match.overs * 6 - liveSummary.legalBalls <= 0 ? `Target ${target} · Innings over`
+                  : `Target ${target} · Need ${plural(target - liveSummary.runs, "run")} off ${plural(match.overs * 6 - liveSummary.legalBalls, "ball")}`
                 : `CRR ${liveSummary.crr}`
               : "Match not started yet"}
         </p>

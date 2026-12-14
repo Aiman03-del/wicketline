@@ -215,10 +215,12 @@ export function TournamentCodePanel({ tournamentId }: { tournamentId: string }) 
   useEffect(() => {
     if (mode !== "cloud" || !user) return;
     let live = true;
-    listTournamentMembers(tournamentId)
+    const refresh = () => listTournamentMembers(tournamentId)
       .then((m) => { if (live) setMembers(m); })
-      .catch(() => { if (live) setMembers([]); });
-    if (access === "viewer" || access === "scorer") return () => { live = false; };
+      .catch(() => { if (live) setMembers((prev) => prev ?? []); });
+    void refresh();
+    const poll = setInterval(refresh, 8000);
+    if (access === "viewer" || access === "scorer") return () => { live = false; clearInterval(poll); };
     // Owner (or just created, access not recorded yet): fetch/create code.
     // A brand-new tournament may still be saving — retry a few times.
     let tries = 0;
@@ -232,7 +234,7 @@ export function TournamentCodePanel({ tournamentId }: { tournamentId: string }) 
         });
     };
     attempt();
-    return () => { live = false; };
+    return () => { live = false; clearInterval(poll); };
   }, [tournamentId, mode, user, access]);
 
   if (mode !== "cloud" || !user) return (

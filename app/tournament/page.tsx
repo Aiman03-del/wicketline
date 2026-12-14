@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { useStore } from "@/lib/store";
@@ -13,6 +13,8 @@ import { EmptyState, fadeUp, inningsLine, LoadingSkeleton, MatchCard, TeamBadge,
 import { TournamentCodePanel } from "@/components/join-code";
 import { TournamentRoom } from "@/components/tournament-room";
 import { normalizeJoinCode } from "@/lib/join-code";
+import { DeleteButton } from "@/components/delete-button";
+import { useRouter } from "next/navigation";
 
 const TABS = [
   ["fixtures", "Fixtures"], ["table", "Points table"], ["awards", "Awards"],
@@ -35,7 +37,7 @@ function BracketCard({ match, teams, label }: { match?: Match; teams: ReturnType
         <div key={team?.id} className="flex items-center gap-2.5 py-1">
           <TeamBadge team={team} size={28} />
           <span className={`flex-1 truncate text-sm ${match.winnerId === team?.id ? "font-extrabold" : "font-medium"}`}>{team?.name}</span>
-          <span className="score-num text-sm font-bold">{match.status === "upcoming" ? "" : inningsLine(match, team!.id)}</span>
+          <span className="score-num text-sm font-bold">{match.status === "upcoming" || !team ? "" : inningsLine(match, team.id)}</span>
         </div>
       ))}
       {match.result && <p className="mt-1.5 text-[13px] text-muted">{match.result}</p>}
@@ -47,10 +49,17 @@ function TournamentDetail() {
   const params = useSearchParams();
   const id = params.get("id");
   const code = normalizeJoinCode(params.get("code") ?? "");
-  const { data, update } = useStore();
+  const { data, update, ready, ensureTournament } = useStore();
+  const router = useRouter();
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("fixtures");
-  if (!data) return <LoadingSkeleton />;
-  const t = data.tournaments.find((x) => x.id === id);
+  const [checking, setChecking] = useState(false);
+  const t = data?.tournaments.find((x) => x.id === id);
+  useEffect(() => {
+    if (!ready || !id || t || code) return;
+    setChecking(true);
+    void ensureTournament(id).finally(() => setChecking(false));
+  }, [ready, id, t, code, ensureTournament]);
+  if (!data || !ready || checking) return <LoadingSkeleton />;
   // Room link with a join code: anyone can view/join, no login. If it is
   // already in this device's data (owner/member), the normal page below
   // shows the big code panel instead.
@@ -100,14 +109,14 @@ function TournamentDetail() {
     <div className="mx-auto max-w-5xl px-4 py-3">
       <motion.div {...fadeUp}>
         <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-accent">
-          {typeLabel(type)} · {t.format === "short" ? "Short pitch" : "Long pitch"} · {plural(t.overs, "over")} · {t.playersPerSide} players a side
+          {typeLabel(type)} · {t.format === "short" ? "Short pitch" : "Long pitch"} · {plural(t.overs, "over")} · {`${t.playersPerSide} players a side`}
         </p>
         <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight md:text-4xl">{t.name}</h1>
         <p className="mt-1.5 text-muted">{t.venue} · Bowling: {quotaSummary(t.format, t.overs, t.quota)}</p>
         {champion && (
           <motion.p initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
             className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-accent/15 px-4 py-2.5 font-extrabold text-accent">
-            Champion: {champion.name}
+            {"Champion: "}{champion.name}
           </motion.p>
         )}
         <div className="mt-3 flex flex-wrap gap-2">
@@ -115,6 +124,8 @@ function TournamentDetail() {
             Add a match to this tournament
           </Link>
           <Link href="/rules" className={btnGhost}>Match rules</Link>
+          <DeleteButton kind="tournament" id={t.id} name={t.name}
+            onDeleted={() => router.push("/tournaments")} />
         </div>
         <TournamentCodePanel tournamentId={t.id} />
       </motion.div>

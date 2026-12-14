@@ -8,6 +8,7 @@ import { deviceId } from "@/lib/join-code";
 import { pointsTable, plural, quotaSummary } from "@/lib/engine";
 import { EmptyState, fadeUp, inningsLine, LoadingSkeleton, TeamBadge, btnPrimary } from "./ui";
 import { CopyableCode, MembersList } from "./join-code";
+import { championForCard } from "@/lib/formats";
 import { LoginModal } from "./cloud-ui";
 
 const slugFor = (id: string) => id.toLowerCase().replace(/[^a-z0-9-]/g, "");
@@ -39,6 +40,10 @@ export function TournamentRoom({ code }: { code: string }) {
     }
   }, [code]);
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const poll = setInterval(() => { void load(); }, 10000);
+    return () => clearInterval(poll);
+  }, [load]);
   useEffect(() => { if (user?.name && !name) setName(user.name); }, [user, name]);
 
   if (state === "loading") return <LoadingSkeleton />;
@@ -59,8 +64,8 @@ export function TournamentRoom({ code }: { code: string }) {
   const t = room.tournament;
   const teamName = (tid: string) => room.teams.find((x) => x.id === tid);
   const table = pointsTable(room.matches, t.teamIds);
-  const final = room.matches.find((m) => m.stage === "final");
-  const champion = final?.status === "completed" && final.winnerId ? teamName(final.winnerId) : undefined;
+  const champId = championForCard(t, room.matches);
+  const champion = champId ? teamName(champId) : undefined;
   const mine = data?.tournaments.some((x) => x.id === t.id);
 
   const join = async () => {
@@ -91,11 +96,11 @@ export function TournamentRoom({ code }: { code: string }) {
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight md:text-4xl">{t.name}</h1>
         <p className="mt-1.5 text-muted">
           {t.format === "short" ? "Short pitch" : "Long pitch"} · {plural(t.overs, "over")} ·{" "}
-          {t.playersPerSide} players a side · {t.venue} · Bowling: {quotaSummary(t.format, t.overs, t.quota)}
+          {`${t.playersPerSide} players a side`} · {t.venue} · Bowling: {quotaSummary(t.format, t.overs, t.quota)}
         </p>
         {champion && (
           <p className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-accent/15 px-4 py-2.5 font-extrabold text-accent">
-            Champion: {champion.name}
+            {"Champion: "}{champion.name}
           </p>
         )}
         {mine && (

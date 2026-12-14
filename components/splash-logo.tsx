@@ -28,7 +28,7 @@ export function SplashLogo() {
   return (
     <div role="presentation" aria-hidden
       onClick={() => { setFading(true); setTimeout(() => setShow(false), 200); }}
-      className="wl-splash fixed inset-0 z-[60] flex items-center justify-center bg-[#5b1220] transition-opacity duration-300"
+      className="wl-splash pointer-events-none fixed inset-0 z-[60] flex items-center justify-center bg-[#5b1220] transition-opacity duration-300"
       style={{ opacity: fading ? 0 : 1 }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={LOGO_A_SRC} alt="" width={220} height={220}
