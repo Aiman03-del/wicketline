@@ -5,6 +5,7 @@ import { StoreProvider } from "@/lib/store";
 import { Header } from "@/components/header";
 import { PwaRegister } from "@/components/pwa-register";
 import { CloudErrorBanner, ImportPrompt } from "@/components/cloud-ui";
+import { SplashLogo } from "@/components/splash-logo";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -29,9 +30,22 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Critical splash CSS: splash is first paint, no homepage flash.
+            Head script hides it pre-paint on repeat views in a session. */}
+        <style dangerouslySetInnerHTML={{ __html:
+          `.wl-splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#5b1220}` +
+          `html.wl-splash-done .wl-splash{display:none}` +
+          `@keyframes wl-splash-failsafe{to{opacity:0;visibility:hidden}}` +
+          `.wl-splash{animation:wl-splash-failsafe .4s ease 3s forwards}` }} />
+        <script dangerouslySetInnerHTML={{ __html:
+          `try{if(sessionStorage.getItem('wicketline:splash'))document.documentElement.classList.add('wl-splash-done')}catch(e){}` }} />
+      </head>
       <body className={`${inter.variable} min-h-screen antialiased`}>
         <script dangerouslySetInnerHTML={{ __html:
           `try{if(localStorage.getItem('wicketline:theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}` }} />
+        <SplashLogo />
+        <noscript><style>{`.wl-splash{display:none}`}</style></noscript>
         <PwaRegister />
         <StoreProvider>
           <Header />
