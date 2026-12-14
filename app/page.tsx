@@ -6,6 +6,7 @@ import { ArrowRight, Play, Trophy } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { EmptyState, fadeUp, LoadingSkeleton, MatchCard, btnGhost, btnPrimary } from "@/components/ui";
 import { LogoZoom } from "@/components/logo-zoom";
+import { JoinWithCode } from "@/components/join-code";
 
 const HOME_TABS = [
   ["live", "Live now"],
@@ -98,7 +99,9 @@ export default function Home() {
         )}
 
         {active === "tournaments" && (
-          data.tournaments.length === 0 ? (
+          <>
+          <div className="mb-4"><JoinWithCode /></div>
+          {data.tournaments.length === 0 ? (
             <EmptyState title="No tournaments yet"
               hint="Create your first tournament in under a minute."
               action={<Link href="/create?tab=tournament" className={btnPrimary}>Create tournament</Link>} />
@@ -137,7 +140,8 @@ export default function Home() {
                 })}
               </div>
             </>
-          )
+          )}
+          </>
         )}
 
         {active === "upcoming" && (

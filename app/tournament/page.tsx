@@ -10,6 +10,9 @@ import { tournamentAwardStandings } from "@/lib/awards";
 import type { Match } from "@/lib/types";
 import { uid } from "@/lib/types";
 import { EmptyState, fadeUp, inningsLine, LoadingSkeleton, MatchCard, TeamBadge, btnGhost, btnPrimary } from "@/components/ui";
+import { TournamentCodePanel } from "@/components/join-code";
+import { TournamentRoom } from "@/components/tournament-room";
+import { normalizeJoinCode } from "@/lib/join-code";
 
 const TABS = [
   ["fixtures", "Fixtures"], ["table", "Points table"], ["awards", "Awards"],
@@ -41,11 +44,17 @@ function BracketCard({ match, teams, label }: { match?: Match; teams: ReturnType
 }
 
 function TournamentDetail() {
-  const id = useSearchParams().get("id");
+  const params = useSearchParams();
+  const id = params.get("id");
+  const code = normalizeJoinCode(params.get("code") ?? "");
   const { data, update } = useStore();
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("fixtures");
   if (!data) return <LoadingSkeleton />;
   const t = data.tournaments.find((x) => x.id === id);
+  // Room link with a join code: anyone can view/join, no login. If it is
+  // already in this device's data (owner/member), the normal page below
+  // shows the big code panel instead.
+  if (code && !t) return <TournamentRoom code={code} />;
   if (!t) return (
     <div className="mx-auto max-w-5xl px-4 py-10">
       <EmptyState title="Tournament not found" hint="The link may be wrong, or the guest data may have been cleared."
@@ -120,6 +129,7 @@ function TournamentDetail() {
           </Link>
           <Link href="/rules" className={btnGhost}>Match rules</Link>
         </div>
+        <TournamentCodePanel tournamentId={t.id} />
       </motion.div>
 
       <div className="mt-7 flex gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1.5" role="tablist">

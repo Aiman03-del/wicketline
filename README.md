@@ -40,6 +40,17 @@ Stack: Next.js, React, TypeScript, Tailwind CSS, Framer Motion, Lucide.
 Colors live in CSS variables in `app/globals.css` so the theme can be
 swapped cleanly.
 
+## Tournament join codes (room code)
+
+Every cloud tournament gets a big room code like `WL-7K4P9Q` (shown on the
+tournament page, copy/share). Anyone with the code enters it under
+"Join a tournament with a code" (home Tournaments tab / Tournaments page),
+sees the tournament room (fixtures, points table, teams, joined players)
+and joins with just their name — **no account needed for players**. Only
+the organizer logs in to create the tournament and get the code. Guest
+tournaments get a code after the organizer logs in and imports them.
+DB: `supabase/patch-join-code.sql` (also in `schema.sql`).
+
 ## Phase 2 — supervisor login + public live link (Supabase, free tier)
 
 1. Host project: the dedicated **`wicketline`** Supabase project

@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { PlusCircle, Trophy } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { EmptyState, fadeUp, LoadingSkeleton, btnPrimary } from "@/components/ui";
+import { JoinWithCode } from "@/components/join-code";
 
 export default function Tournaments() {
   const { data } = useStore();
@@ -16,6 +17,7 @@ export default function Tournaments() {
         </h1>
         <Link href="/create?tab=tournament" className={btnPrimary}><PlusCircle size={18} /> New tournament</Link>
       </div>
+      <div className="mb-6"><JoinWithCode /></div>
       {data.tournaments.length === 0 ? (
         <EmptyState title="No tournaments yet"
           hint="Long pitch or short pitch — pick a preset and create one in a minute."
