@@ -144,6 +144,7 @@ $$;
 create or replace function public.wl_redeem_invite(p_code text)
 returns table (match_id text, role text) language plpgsql security definer
 set search_path = public as $$
+#variable_conflict use_column
 declare v_match text; v_role text;
 begin
   select i.match_id, i.role into v_match, v_role from wl_match_invites i
