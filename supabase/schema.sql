@@ -45,6 +45,24 @@ alter table public.wl_matches enable row level security;
 alter table public.wl_match_members enable row level security;
 alter table public.wl_match_invites enable row level security;
 
+
+-- RLS helpers (security definer = bypass RLS inside, prevents the
+-- wl_matches <-> wl_match_members policy infinite recursion 42P17).
+create or replace function public.wl_is_match_owner(p_match text)
+returns boolean language sql security definer set search_path = public stable as $$
+  select exists (select 1 from wl_matches m where m.id = p_match and m.owner_id = auth.uid());
+$$;
+create or replace function public.wl_is_match_member(p_match text)
+returns boolean language sql security definer set search_path = public stable as $$
+  select exists (select 1 from wl_match_members mm
+    where mm.match_id = p_match and mm.user_id = auth.uid());
+$$;
+create or replace function public.wl_is_match_scorer(p_match text)
+returns boolean language sql security definer set search_path = public stable as $$
+  select exists (select 1 from wl_match_members mm
+    where mm.match_id = p_match and mm.user_id = auth.uid() and mm.role = 'scorer');
+$$;
+
 -- profiles: own row only
 drop policy if exists wl_profiles_own on public.wl_profiles;
 create policy wl_profiles_own on public.wl_profiles for all
@@ -70,17 +88,13 @@ create policy wl_tournaments_owner_delete on public.wl_tournaments for delete
 -- appointed scorer may update state (scoring) but not ownership columns via app code.
 drop policy if exists wl_matches_read on public.wl_matches;
 create policy wl_matches_read on public.wl_matches for select using (
-  is_public or auth.uid() = owner_id or exists (
-    select 1 from public.wl_match_members mm
-    where mm.match_id = wl_matches.id and mm.user_id = auth.uid()));
+  is_public or auth.uid() = owner_id or public.wl_is_match_member(wl_matches.id));
 drop policy if exists wl_matches_owner_insert on public.wl_matches;
 create policy wl_matches_owner_insert on public.wl_matches for insert
   with check (auth.uid() = owner_id);
 drop policy if exists wl_matches_update on public.wl_matches;
 create policy wl_matches_update on public.wl_matches for update using (
-  auth.uid() = owner_id or exists (
-    select 1 from public.wl_match_members mm
-    where mm.match_id = wl_matches.id and mm.user_id = auth.uid() and mm.role = 'scorer'))
+  auth.uid() = owner_id or public.wl_is_match_scorer(wl_matches.id))
   with check (true);
 drop policy if exists wl_matches_owner_delete on public.wl_matches;
 create policy wl_matches_owner_delete on public.wl_matches for delete
@@ -88,17 +102,16 @@ create policy wl_matches_owner_delete on public.wl_matches for delete
 -- members: owner manages; member can see own membership
 drop policy if exists wl_members_read on public.wl_match_members;
 create policy wl_members_read on public.wl_match_members for select using (
-  auth.uid() = user_id or exists (
-    select 1 from public.wl_matches m where m.id = match_id and m.owner_id = auth.uid()));
+  auth.uid() = user_id or public.wl_is_match_owner(match_id));
 drop policy if exists wl_members_owner_write on public.wl_match_members;
 create policy wl_members_owner_write on public.wl_match_members for all using (
-  exists (select 1 from public.wl_matches m where m.id = match_id and m.owner_id = auth.uid()))
-  with check (exists (select 1 from public.wl_matches m where m.id = match_id and m.owner_id = auth.uid()));
+  public.wl_is_match_owner(match_id))
+  with check (public.wl_is_match_owner(match_id));
 -- invites: owner creates/reads; redemption goes through RPC below
 drop policy if exists wl_invites_owner on public.wl_match_invites;
 create policy wl_invites_owner on public.wl_match_invites for all using (
-  exists (select 1 from public.wl_matches m where m.id = match_id and m.owner_id = auth.uid()))
-  with check (exists (select 1 from public.wl_matches m where m.id = match_id and m.owner_id = auth.uid()));
+  public.wl_is_match_owner(match_id))
+  with check (public.wl_is_match_owner(match_id));
 
 -- Scorer lock: atomic claim. Only owner or appointed scorer may claim.
 create or replace function public.wl_claim_scorer(p_match text, p_name text)

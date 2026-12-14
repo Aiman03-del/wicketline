@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   applicationName: "Wicketline",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Wicketline", statusBarStyle: "black-translucent" },
-  icons: { icon: "/icon.svg", apple: "/icons/180" },
+  icons: { icon: "/icons/192", apple: "/icons/180" },
   formatDetection: { telephone: false },
 };
 

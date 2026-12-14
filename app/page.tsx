@@ -5,8 +5,8 @@ import { motion } from "framer-motion";
 import { ArrowRight, Play, Trophy } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { EmptyState, fadeUp, LoadingSkeleton, MatchCard, btnGhost, btnPrimary } from "@/components/ui";
-import { LogoLottie } from "@/components/logo-lottie";
-import { SplashLottie } from "@/components/splash-lottie";
+import { LogoZoom } from "@/components/logo-zoom";
+import { SplashLogo } from "@/components/splash-logo";
 
 const HOME_TABS = [
   ["live", "Live now"],
@@ -37,7 +37,7 @@ export default function Home() {
 
   return (
     <div className="mx-auto max-w-5xl px-4">
-      <SplashLottie />
+      <SplashLogo />
       <motion.section {...fadeUp} className="flex items-center gap-6 py-6 md:gap-10 md:py-10">
         <div className="min-w-0 flex-1">
         <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-accent">Long pitch · Short pitch</p>
@@ -54,10 +54,10 @@ export default function Home() {
         </div>
         </div>
         <div className="hidden shrink-0 sm:block">
-          <LogoLottie size={220} />
+          <LogoZoom size={220} />
         </div>
         <div className="shrink-0 sm:hidden">
-          <LogoLottie size={104} />
+          <LogoZoom size={104} />
         </div>
       </motion.section>
 

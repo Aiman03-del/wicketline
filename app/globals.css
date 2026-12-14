@@ -27,3 +27,15 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-inter),
 input, select, textarea { outline: none; }
 input:focus, select:focus, textarea:focus { border-color: var(--brand) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent); }
 .score-num { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+
+/* Logo A zoom in/out (splash + hero). Smooth ~1.2s, holds final size. */
+@keyframes wl-logo-zoom {
+  0% { transform: scale(0.82); opacity: 0; }
+  45% { transform: scale(1.06); opacity: 1; }
+  70% { transform: scale(0.98); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.wl-logo-zoom { animation: wl-logo-zoom 1.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .wl-logo-zoom { animation: none; }
+}
