@@ -3,9 +3,10 @@ import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Crown, PlusCircle, Swords } from "lucide-react";
+import { Crown, PlusCircle } from "lucide-react";
 import { useStore } from "@/lib/store";
-import { knockoutPlan, plural, pointsTable, qualifyingSpots, quotaSummary, showQualifyBadge } from "@/lib/engine";
+import { plural, pointsTable, quotaSummary } from "@/lib/engine";
+import { championId, nextStage, tournamentType, typeLabel } from "@/lib/formats";
 import { tournamentAwardStandings } from "@/lib/awards";
 import type { Match } from "@/lib/types";
 import { uid } from "@/lib/types";
@@ -56,66 +57,53 @@ function TournamentDetail() {
   // shows the big code panel instead.
   if (code && !t) return <TournamentRoom code={code} />;
   if (!t) return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <EmptyState title="Tournament not found" hint="The link may be wrong, or the guest data may have been cleared."
+    <div className="mx-auto max-w-5xl px-4 py-4">
+      <EmptyState title="Tournament not found" hint="The link may be wrong, or the tournament may have been deleted."
         action={<Link href="/tournaments" className={btnPrimary}>View all tournaments</Link>} />
     </div>
   );
   const matches = data.matches.filter((m) => m.tournamentId === t.id);
-  const league = matches.filter((m) => m.stage === "league");
-  const semis = matches.filter((m) => m.stage === "semi");
-  const final = matches.find((m) => m.stage === "final");
+  const type = tournamentType(t);
   const table = pointsTable(matches, t.teamIds);
+  const groupTables = (t.groups ?? []).map((g) => pointsTable(matches, g));
   const awardRows = tournamentAwardStandings(matches, data.teams);
-  const champion = final?.status === "completed" && final.winnerId
-    ? data.teams.find((x) => x.id === final.winnerId) : undefined;
+  const champId = championId(t, matches, table.map((r) => r.teamId));
+  const champion = champId ? data.teams.find((x) => x.id === champId) : undefined;
   const teamName = (tid: string) => data.teams.find((x) => x.id === tid);
-
-  const plan = knockoutPlan(table.map((r) => r.teamId));
-  const leagueDone = league.length > 0 && league.every((m) => m.status === "completed");
+  const upcoming = nextStage(t, matches, table.map((r) => r.teamId),
+    groupTables.map((g) => g.map((r) => r.teamId)));
+  const koMatches = matches.filter((m) =>
+    ["quarter", "semi", "qualifier1", "eliminator", "qualifier2", "final"].includes(m.stage));
   const mkMatch = (a: string, b: string, stage: Match["stage"], name: string): Match => ({
     id: uid(), tournamentId: t.id, name, format: t.format, overs: t.overs,
     playersPerSide: t.playersPerSide, quota: t.quota, teamAId: a, teamBId: b,
     venue: t.venue, date: new Date().toISOString().slice(0, 10),
     status: "upcoming", stage, innings: [],
   });
-  /** Works for every size: 2 teams → direct final; 3 teams → 2nd v 3rd
-   *  semi with 1st getting a bye; 4+ teams → semi-finals 1v4, 2v3. */
-  const makeKnockout = () => {
+  const makeNextStage = () => {
+    if (!upcoming) return;
     update((d) => {
       const ms = d.matches.filter((m) => m.tournamentId === t.id);
-      const p = knockoutPlan(pointsTable(ms, t.teamIds).map((r) => r.teamId));
-      if (p.directFinal && !ms.some((m) => m.stage === "final"))
-        d.matches.push(mkMatch(p.directFinal[0], p.directFinal[1], "final", "Final"));
-      if (p.semis.length > 0 && !ms.some((m) => m.stage === "semi"))
-        p.semis.forEach(([a, b], i) =>
-          d.matches.push(mkMatch(a, b, "semi",
-            p.semis.length === 1 ? "Semi-final" : `Semi-final ${i + 1}`)));
+      const tbl = pointsTable(ms, t.teamIds);
+      const gt = (t.groups ?? []).map((g) => pointsTable(ms, g));
+      const next = nextStage(t, ms, tbl.map((r) => r.teamId), gt.map((g) => g.map((r) => r.teamId)));
+      if (!next) return d;
+      for (const f of next.fixtures) {
+        const a = teamName(f.a), b = teamName(f.b);
+        d.matches.push(mkMatch(f.a, f.b, f.stage,
+          f.name && a && b ? `${f.name} · ${a.name} vs ${b.name}` : f.name ?? "Match"));
+      }
       return d;
     });
   };
-  const makeFinal = () => {
-    const winners = semis.filter((s) => s.status === "completed" && s.winnerId).map((s) => s.winnerId!);
-    const finalists = plan.byeTeamId
-      ? (winners.length >= 1 ? [plan.byeTeamId, winners[0]] : [])
-      : winners;
-    if (finalists.length < 2) return;
-    update((d) => {
-      if (d.matches.some((m) => m.tournamentId === t.id && m.stage === "final")) return d;
-      d.matches.push(mkMatch(finalists[0], finalists[1], "final", "Final"));
-      return d;
-    });
-  };
-  const canMakeFinal = !final && semis.length > 0 &&
-    semis.every((s) => s.status === "completed" && s.winnerId);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-3">
       <motion.div {...fadeUp}>
         <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-accent">
-          {t.format === "short" ? "Short pitch" : "Long pitch"} · {plural(t.overs, "over")} · {t.playersPerSide} players a side
+          {typeLabel(type)} · {t.format === "short" ? "Short pitch" : "Long pitch"} · {plural(t.overs, "over")} · {t.playersPerSide} players a side
         </p>
-        <h1 className="mt-1 text-3xl font-extrabold tracking-tight md:text-4xl">{t.name}</h1>
+        <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight md:text-4xl">{t.name}</h1>
         <p className="mt-1.5 text-muted">{t.venue} · Bowling: {quotaSummary(t.format, t.overs, t.quota)}</p>
         {champion && (
           <motion.p initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
@@ -123,7 +111,7 @@ function TournamentDetail() {
             <Crown size={20} /> Champion: {champion.name}
           </motion.p>
         )}
-        <div className="mt-5 flex flex-wrap gap-2.5">
+        <div className="mt-3 flex flex-wrap gap-2">
           <Link href={`/create?tab=match&tournament=${t.id}`} className={btnPrimary}>
             <PlusCircle size={18} /> Add a match to this tournament
           </Link>
@@ -132,7 +120,7 @@ function TournamentDetail() {
         <TournamentCodePanel tournamentId={t.id} />
       </motion.div>
 
-      <div className="mt-7 flex gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1.5" role="tablist">
+      <div className="mt-3 flex gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1.5" role="tablist">
         {TABS.map(([key, label]) => (
           <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
             className={`relative min-h-11 flex-1 whitespace-nowrap rounded-xl px-3 text-sm font-bold transition ${tab === key ? "text-white" : "text-muted hover:text-ink"}`}>
@@ -156,57 +144,73 @@ function TournamentDetail() {
           )}
 
           {tab === "table" && (
-            <div className="rounded-2xl border border-line bg-surface">
-              <table className="w-full text-[12px] sm:text-sm">
-                <thead>
-                  <tr className="border-b border-line text-left text-[12px] uppercase tracking-wide text-muted">
-                    <th className="px-2 py-3 sm:px-4">#</th><th className="px-1 py-3">Team</th>
-                    <th className="px-1 py-3 text-center">P</th><th className="px-1 py-3 text-center">W</th>
-                    <th className="px-1 py-3 text-center">L</th><th className="px-1 py-3 text-center">T</th>
-                    <th className="px-1 py-3 text-center">Pts</th><th className="px-2 py-3 text-right sm:px-4">NRR</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {table.map((row, i) => {
-                    const team = teamName(row.teamId);
-                    return (
-                      <motion.tr key={row.teamId} layout
-                        transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                        className={`border-b border-line/60 last:border-0 ${showQualifyBadge(i, t.teamIds.length, table.some((r) => r.played > 0)) ? "bg-brand/[0.04]" : ""}`}>
-                        <td className="px-2 py-3 font-bold text-muted sm:px-4">{i + 1}</td>
-                        <td className="px-1 py-3">
-                          <span className="flex items-center gap-1.5 font-bold">
-                            <TeamBadge team={team} size={24} />
-                            <span className="min-w-0">
-                              <span className="block truncate">{team?.name}</span>
-                              {showQualifyBadge(i, t.teamIds.length, table.some((r) => r.played > 0)) &&
-                                <span className="rounded bg-brand/10 px-1 py-0.5 text-[9px] font-bold text-brand">QUALIFY</span>}
-                            </span>
-                          </span>
-                        </td>
-                        <td className="score-num px-1 py-3 text-center">{row.played}</td>
-                        <td className="score-num px-1 py-3 text-center">{row.won}</td>
-                        <td className="score-num px-1 py-3 text-center">{row.lost}</td>
-                        <td className="score-num px-1 py-3 text-center">{row.tied}</td>
-                        <td className="score-num px-1 py-3 text-center font-extrabold">{row.points}</td>
-                        <td className="score-num px-2 py-3 text-right font-semibold sm:px-4">
-                          {row.nrr >= 0 ? "+" : ""}{row.nrr.toFixed(3)}
-                        </td>
-                      </motion.tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-              <p className="px-4 py-3 text-[12px] text-muted">
+            <div className="space-y-5">
+              {(type === "groups-knockout" && groupTables.length === 2
+                ? groupTables.map((rows, gi) => ({ title: gi === 0 ? "Group A" : "Group B", rows }))
+                : [{ title: "Points table", rows: table }]).map(({ title, rows }) => (
+                <div key={title} className="rounded-2xl border border-line bg-surface">
+                  <h2 className="border-b border-line px-4 py-3 font-extrabold">{title}</h2>
+                  <table className="w-full text-[12px] sm:text-sm">
+                    <thead>
+                      <tr className="border-b border-line text-left text-[12px] uppercase tracking-wide text-muted">
+                        <th className="px-2 py-3 sm:px-4">#</th><th className="px-1 py-3">Team</th>
+                        <th className="px-1 py-3 text-center">P</th><th className="px-1 py-3 text-center">W</th>
+                        <th className="px-1 py-3 text-center">L</th><th className="px-1 py-3 text-center">T</th>
+                        <th className="px-1 py-3 text-center">Pts</th><th className="px-2 py-3 text-right sm:px-4">NRR</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((row, i) => {
+                        const team = teamName(row.teamId);
+                        const qualifies = rows.some((r) => r.played > 0) && (
+                          type === "groups-knockout" ? i < 2
+                          : type === "playoffs" ? i < 4
+                          : type === "league-knockout" ? i < Math.min(4, t.teamIds.length) && t.teamIds.length > 4
+                          : false);
+                        return (
+                          <motion.tr key={row.teamId} layout
+                            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                            className={`border-b border-line/60 last:border-0 ${qualifies ? "bg-brand/[0.04]" : ""}`}>
+                            <td className="px-2 py-3 font-bold text-muted sm:px-4">{i + 1}</td>
+                            <td className="px-1 py-3">
+                              <span className="flex items-center gap-1.5 font-bold">
+                                <TeamBadge team={team} size={24} />
+                                <span className="min-w-0">
+                                  <span className="block truncate">{team?.name}</span>
+                                  {qualifies &&
+                                    <span className="rounded bg-brand/10 px-1 py-0.5 text-[9px] font-bold text-brand">QUALIFY</span>}
+                                </span>
+                              </span>
+                            </td>
+                            <td className="score-num px-1 py-3 text-center">{row.played}</td>
+                            <td className="score-num px-1 py-3 text-center">{row.won}</td>
+                            <td className="score-num px-1 py-3 text-center">{row.lost}</td>
+                            <td className="score-num px-1 py-3 text-center">{row.tied}</td>
+                            <td className="score-num px-1 py-3 text-center font-extrabold">{row.points}</td>
+                            <td className="score-num px-2 py-3 text-right font-semibold sm:px-4">
+                              {row.nrr >= 0 ? "+" : ""}{row.nrr.toFixed(3)}
+                            </td>
+                          </motion.tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+              <p className="px-1 text-[12px] text-muted">
                 Win = 2 points, tie = 1 point. For NRR, an all-out innings counts as the full overs.{" "}
-                {t.teamIds.length <= 2 ? "Both teams go straight to the final."
+                {type === "league" || type === "double-league"
+                  ? "Top of the table after all matches is the champion."
+                  : type === "knockout" ? "Knockout tournament — no league table."
+                  : type === "playoffs" ? "Top 4 reach the playoffs: Qualifier 1 (1st v 2nd), Eliminator (3rd v 4th), Qualifier 2, Final."
+                  : type === "groups-knockout" ? "Top 2 from each group reach the semi-finals (A1 v B2, B1 v A2)."
+                  : t.teamIds.length <= 2 ? "Both teams go straight to the final."
                   : t.teamIds.length === 3 ? "1st place goes straight to the final; 2nd plays 3rd in the semi-final."
                   : t.teamIds.length === 4 ? "All 4 teams reach the semi-finals (1st v 4th, 2nd v 3rd)."
-                  : `Top ${qualifyingSpots(t.teamIds.length)} teams reach the semi-finals.`}
+                  : "Top 4 teams reach the semi-finals."}
               </p>
             </div>
           )}
-
           {tab === "awards" && (
             awardRows.length === 0
               ? <EmptyState title="No award points yet"
@@ -250,75 +254,41 @@ function TournamentDetail() {
 
           {tab === "bracket" && (
             <div>
-              <div className="grid items-center gap-4 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
-                <div className="space-y-4">
-                  {plan.directFinal ? (
-                    <div className="rounded-2xl border border-dashed border-line bg-surface p-4 text-center text-sm text-muted">
-                      <p className="mb-1 text-[11px] font-bold uppercase tracking-wide">2 teams</p>
-                      Both teams go straight to the final — no semi-finals.
-                    </div>
-                  ) : plan.byeTeamId ? (
-                    <>
-                      <div className="rounded-2xl border border-line bg-surface p-4 text-center">
-                        <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted">Bye to the final</p>
-                        <p className="font-extrabold">{teamName(plan.byeTeamId)?.name ?? "1st place"}</p>
-                        <p className="text-[12px] text-muted">League winners wait in the final</p>
-                      </div>
-                      <BracketCard match={semis[0]} teams={data.teams} label="Semi-final · 2nd v 3rd" />
-                    </>
-                  ) : (
-                    <>
-                      <BracketCard match={semis[0]} teams={data.teams} label="Semi-final 1" />
-                      <BracketCard match={semis[1]} teams={data.teams} label="Semi-final 2" />
-                    </>
-                  )}
+              {type === "league" || type === "double-league" ? (
+                <EmptyState title="No knockout stage"
+                  hint="This is a league tournament — the team on top of the points table after all matches is the champion." />
+              ) : koMatches.length === 0 ? (
+                <EmptyState title="Knockout stage has not started"
+                  hint={type === "knockout"
+                    ? "Knockout fixtures appear here."
+                    : "Play the league matches first, then create the next stage from here."} />
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {koMatches.map((m) => (
+                    <BracketCard key={m.id} match={m} teams={data.teams}
+                      label={m.name.split(" · ")[0]} />
+                  ))}
                 </div>
-                <Swords className="mx-auto hidden text-muted md:block" />
-                <BracketCard match={final} teams={data.teams} label="Final" />
-                <Crown className="mx-auto hidden text-accent md:block" />
-                <div className={`rounded-2xl border p-5 text-center ${champion ? "border-accent/50 bg-accent/10" : "border-dashed border-line bg-surface"}`}>
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Champion</p>
-                  {champion ? (
-                    <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-                      transition={{ type: "spring", stiffness: 260, damping: 18 }} className="mt-2">
-                      <TeamBadge team={champion} size={52} />
-                      <p className="mt-2 font-extrabold">{champion.name}</p>
-                    </motion.div>
-                  ) : <p className="mt-2 text-sm text-muted">Decided after the final</p>}
+              )}
+              <div className={`mt-5 rounded-2xl border p-5 text-center ${champion ? "border-accent/50 bg-accent/10" : "border-dashed border-line bg-surface"}`}>
+                <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Champion</p>
+                {champion ? (
+                  <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: "spring", stiffness: 260, damping: 18 }} className="mt-2">
+                    <TeamBadge team={champion} size={52} />
+                    <p className="mt-2 font-extrabold">{champion.name}</p>
+                  </motion.div>
+                ) : <p className="mt-2 text-sm text-muted">
+                  {type === "league" || type === "double-league"
+                    ? "Decided when all league matches are done" : "Decided after the final"}</p>}
+              </div>
+              {upcoming && (
+                <div className="mt-6">
+                  <button onClick={makeNextStage} className={btnPrimary}>{upcoming.label}</button>
                 </div>
-              </div>
-              <div className="mt-6 flex flex-wrap items-center gap-2.5">
-                {semis.length === 0 && !final && league.length > 0 && (
-                  <button onClick={makeKnockout} className={btnPrimary}>
-                    {plan.directFinal ? "Create the final (both teams)"
-                      : plan.byeTeamId ? "Create the semi-final (2nd v 3rd)"
-                      : "Create semi-finals from the top 4 teams"}
-                  </button>
-                )}
-                {semis.length > 0 && !final && (
-                  <button onClick={makeFinal} disabled={!canMakeFinal} className={btnPrimary}>
-                    {plan.byeTeamId
-                      ? "Create the final (league winners v semi-final winners)"
-                      : "Create the final from the semi-final winners"}
-                  </button>
-                )}
-                {!leagueDone && league.length > 0 && semis.length === 0 && !final && (
-                  <p className="text-[13px] font-semibold text-muted">
-                    League matches are still to play — knockout teams come from the current table.
-                  </p>
-                )}
-                {semis.length > 0 && !final && !canMakeFinal && (
-                  <p className="text-[13px] font-semibold text-muted">
-                    Finish the semi-final{semis.length > 1 ? "s" : ""} first — the final is created from the winners.
-                  </p>
-                )}
-              </div>
-              {semis.length === 0 && league.length === 0 && (
-                <EmptyState title="Knockout stage has not started" hint="Play the league matches first, then create the semi-finals from here." />
               )}
             </div>
           )}
-
           {tab === "teams" && (
             <div className="grid gap-4 sm:grid-cols-2">
               {t.teamIds.map((tid) => {

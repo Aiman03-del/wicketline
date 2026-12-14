@@ -37,27 +37,24 @@ export default function Home() {
 
   return (
     <div className="mx-auto max-w-5xl px-4">
-      <motion.section {...fadeUp} className="flex items-center gap-6 py-6 md:gap-10 md:py-10">
+      <motion.section {...fadeUp} className="flex items-center gap-4 py-3 md:gap-10 md:py-6">
         <div className="min-w-0 flex-1">
         <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-accent">Long pitch · Short pitch</p>
-        <h1 className="mt-2 max-w-2xl text-4xl font-extrabold leading-[1.08] tracking-tight md:text-5xl">
+        <h1 className="mt-1 max-w-2xl text-[26px] font-extrabold leading-[1.1] tracking-tight md:text-5xl">
           Every match, live on the scoreboard.
         </h1>
-        <p className="mt-3 max-w-xl text-[16px] leading-relaxed text-muted">
-          Create a tournament, set up fixtures, and score ball by ball from your phone with one tap.
-          Points table, NRR and knockout bracket — every calculation is automatic.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-3">
+        <p className="mt-1.5 max-w-xl text-sm leading-snug text-muted">Score ball by ball from your phone. Table, NRR and bracket are automatic.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
           <Link href="/create" className={btnPrimary}><Play size={18} /> Start a match</Link>
           <Link href="/create?tab=tournament" className={btnGhost}><Trophy size={17} /> Create tournament</Link>
           <JoinTournamentButton className={btnGhost} />
         </div>
         </div>
         <div className="hidden shrink-0 sm:block">
-          <LogoZoom size={220} />
+          <LogoZoom size={150} />
         </div>
         <div className="shrink-0 sm:hidden">
-          <LogoZoom size={104} />
+          <LogoZoom size={72} />
         </div>
       </motion.section>
 
@@ -86,7 +83,7 @@ export default function Home() {
         ))}
       </div>
 
-      <section className="py-6" role="tabpanel">
+      <section className="py-3" role="tabpanel">
         {active === "live" && (
           live.length === 0 ? (
             <EmptyState title="No live matches"

@@ -41,15 +41,15 @@ function Live() {
   }, [invite, user, joined, reloadCloud]);
 
   if (!cloudConfigured) return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
+    <div className="mx-auto max-w-5xl px-4 py-4">
       <EmptyState title="Live link not available yet"
-        hint="Cloud login is not configured on this deployment. Guest scoring still works on the scorer's device."
+        hint="Live links are not available right now. Scoring still works."
         action={<Link href="/" className={btnPrimary}>Go home</Link>} />
     </div>
   );
   if (pub === undefined) return <LoadingSkeleton />;
   if (!pub) return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
+    <div className="mx-auto max-w-5xl px-4 py-4">
       <EmptyState title="Live match not found"
         hint="Check the link, or ask the supervisor to share it again from the match."
         action={<Link href="/" className={btnPrimary}>Go home</Link>} />
@@ -67,7 +67,7 @@ function Live() {
     teams.flatMap((t) => t.players).find((p) => p.id === pid)?.name ?? "—";
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
+    <div className="mx-auto max-w-3xl px-4 py-3">
       {invite && !user && (
         <p className="mb-4 rounded-2xl bg-surface2 p-4 text-sm font-semibold">
           You were invited to this match. Tap Login (top right), log in, then open this link again to join.

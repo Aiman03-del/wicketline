@@ -3,9 +3,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CircleUserRound, Home, Menu, Moon, PlusCircle, Sun, Trophy, X } from "lucide-react";
+import { CircleUserRound, Home, Menu, Moon, PlusCircle, Settings, Sun, Trophy, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { AuthForm } from "./cloud-ui";
+import { SettingsModal } from "./settings-modal";
 import { LogoMark } from "./logo";
 
 export function Logo() {
@@ -26,24 +27,24 @@ const NAV = [
 const MORE_LINKS = [
   { href: "/create?tab=team", label: "Teams" },
   { href: "/create?tab=player", label: "Players" },
-  { href: "/create?tab=settings", label: "Settings & data" },
   { href: "/rules", label: "Rules" },
 ];
 
 export function Header() {
   const pathname = usePathname();
-  const { mode, user } = useStore();
+  const { user } = useStore();
   const [dark, setDark] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   useEffect(() => {
-    if (!loginOpen && !moreOpen) return;
+    if (!loginOpen && !moreOpen && !settingsOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { setLoginOpen(false); setMoreOpen(false); }
+      if (e.key === "Escape") { setLoginOpen(false); setMoreOpen(false); setSettingsOpen(false); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [loginOpen, moreOpen]);
+  }, [loginOpen, moreOpen, settingsOpen]);
   useEffect(() => { setDark(document.documentElement.classList.contains("dark")); }, []);
   const toggleTheme = () => {
     const next = !dark; setDark(next);
@@ -53,8 +54,8 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-[#5b1220] shadow-[0_2px_12px_rgba(91,18,32,0.35)] dark:bg-[#3d0c16]">
-        <div className="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4">
+      <header className="z-40 shrink-0 bg-[#5b1220] shadow-[0_2px_12px_rgba(91,18,32,0.35)] dark:bg-[#3d0c16]">
+        <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
           <Link href="/" aria-label="Wicketline home"><Logo /></Link>
           <nav className="ml-6 hidden items-center gap-1 md:flex">
             {NAV.map(({ href, label }) => (
@@ -76,15 +77,19 @@ export function Header() {
                       {label}
                     </Link>
                   ))}
+                  <button type="button" onClick={() => { setMoreOpen(false); setSettingsOpen(true); }}
+                    className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-bold text-ink transition hover:bg-surface2">
+                    <Settings size={16} /> Settings
+                  </button>
                 </span>
               )}
             </span>
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <span title="Guest mode: data stays in this browser only"
-              className="rounded-full border border-[#f3e9d7]/30 px-2 py-1 text-[10px] font-bold text-[#f3e9d7]/85 sm:px-2.5 sm:text-[11px]">
-              {mode === "guest" ? <><span className="sm:hidden">Guest mode</span><span className="hidden sm:inline">Guest mode · this device only</span></> : "Cloud · live link on"}
-            </span>
+            <button onClick={() => setSettingsOpen(true)} aria-label="Settings"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#f3e9d7]/30 text-[#fffaf0] transition hover:bg-white/10">
+              <Settings size={18} />
+            </button>
             <button onClick={() => setLoginOpen(true)} aria-label="Login"
               className="flex min-h-10 items-center gap-1.5 rounded-xl border border-[#f3e9d7]/30 px-2.5 text-sm font-bold text-[#fffaf0] transition hover:bg-white/10 sm:px-3">
               <CircleUserRound size={18} /> <span className="hidden max-w-28 truncate sm:inline">{user ? user.name : "Login"}</span>
@@ -108,10 +113,14 @@ export function Header() {
                 {label}
               </Link>
             ))}
+            <button type="button" onClick={() => { setMoreOpen(false); setSettingsOpen(true); }}
+              className="flex min-h-12 w-full items-center gap-2 px-5 text-left text-[15px] font-extrabold text-ink transition hover:bg-surface2">
+              <Settings size={18} /> Settings
+            </button>
           </div>
         </div>
       )}
-      <nav className="fixed inset-x-0 bottom-0 z-40 bg-[#5b1220] shadow-[0_-2px_12px_rgba(91,18,32,0.35)] dark:bg-[#3d0c16] md:hidden"
+      <nav className="z-40 order-last shrink-0 bg-[#5b1220] shadow-[0_-2px_12px_rgba(91,18,32,0.35)] dark:bg-[#3d0c16] md:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
         <div className="grid grid-cols-4">
           {NAV.map(({ href, label, icon: Icon }) => (
@@ -127,6 +136,7 @@ export function Header() {
         </div>
       </nav>
 
+      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <AnimatePresence>
         {loginOpen && (
           <motion.div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"

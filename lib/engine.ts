@@ -518,7 +518,7 @@ export function pointsTable(matches: Match[], teamIds: string[]): TableRow[] {
   for (const id of teamIds)
     rows.set(id, { teamId: id, played: 0, won: 0, lost: 0, tied: 0, points: 0, nrr: 0, runsFor: 0, oversFor: 0, runsAgainst: 0, oversAgainst: 0 });
   for (const m of matches) {
-    if (m.status !== "completed" || m.stage !== "league" || m.innings.length < 2) continue;
+    if (m.status !== "completed" || (m.stage !== "league" && m.stage !== "group") || m.innings.length < 2) continue;
     const [ia, ib] = m.innings;
     const sa = summarise(ia), sb = summarise(ib);
     const ra = rows.get(ia.battingTeamId), rb = rows.get(ib.battingTeamId);

@@ -11,13 +11,13 @@ export function ImportPrompt() {
   if (!importPrompt) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4">
-      <div role="dialog" aria-label="Import guest data"
+      <div role="dialog" aria-label="Import your data"
         className="w-full max-w-md rounded-t-3xl bg-surface p-6 sm:rounded-3xl">
-        <h2 className="text-xl font-extrabold">Import your guest data?</h2>
+        <h2 className="text-xl font-extrabold">Import your saved data?</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          You have teams, matches or tournaments saved as a guest on this device.
+          You have teams, matches or tournaments saved before logging in.
           Import them into your account so they are in the cloud with a public live link?
-          If you say no, guest data stays separate on this device only.
+          If you say no, that data stays separate from your account.
         </p>
         <div className="mt-5 grid grid-cols-2 gap-3">
           <button onClick={() => resolveImport(false)} className={btnGhost}>No, keep separate</button>
@@ -71,13 +71,13 @@ export function AuthForm({ onDone }: { onDone: () => void }) {
       <p className="text-sm text-muted">Logged in as <b className="text-ink">{user.email}</b>.
         Your data is in the cloud and matches get a public live link.</p>
       <button onClick={async () => { await signOut(); onDone(); }}
-        className={`${btnGhost} mt-4 w-full`}>Log out (back to guest data)</button>
+        className={`${btnGhost} mt-4 w-full`}>Log out</button>
     </div>
   );
   if (!cloudReady) return (
     <p className="text-sm leading-relaxed text-muted">
       Cloud login is not configured on this deployment yet, so login is unavailable.
-      Guest mode keeps working fully — data stays in this browser only.
+      Everything works without an account too.
     </p>
   );
   const submit = async () => {
@@ -118,7 +118,7 @@ export function AuthForm({ onDone }: { onDone: () => void }) {
         className={`${btnGhost} mt-3 w-full`}>Continue with Google</button>
       <p className="mt-3 text-xs leading-relaxed text-muted">
         Owner / supervisor has full control and appoints the scorer. Opponent watches
-        live read-only. Public link needs no login. Guest data never merges on its own.
+        live read-only. Public link needs no login.
       </p>
     </div>
   );
@@ -195,7 +195,7 @@ export function CloudErrorBanner() {
   return (
     <div className="mx-auto mt-3 flex max-w-5xl items-center gap-2 px-4">
       <p className="flex-1 rounded-xl bg-live/10 p-3 text-sm font-semibold text-live">
-        Cloud problem: {cloudError}. Guest data on this device is safe.
+        Cloud problem: {cloudError}. Your saved data is safe.
       </p>
       <button onClick={() => setHide(true)} aria-label="Dismiss"
         className="flex h-9 w-9 items-center justify-center rounded-full bg-surface2"><X size={16} /></button>

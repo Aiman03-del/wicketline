@@ -2,13 +2,14 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Download, Play, SkipForward, Trash2, Upload } from "lucide-react";
+import { Check, Play, SkipForward } from "lucide-react";
 import { useStore } from "@/lib/store";
 import {
   clampOvers, formatLabel, MAX_OVERS, overPresets, parseCustomOvers,
   patternOptions, plural, quotaFor, quotaSummary, squadNames, suggestedShortQuota, tossBattingFirst, validateQuota,
 } from "@/lib/engine";
-import type { Format, Match, Quota, Team, Tournament } from "@/lib/types";
+import type { Format, Match, Quota, Team, Tournament, TournamentType } from "@/lib/types";
+import { TOURNAMENT_TYPES, initialFixtures } from "@/lib/formats";
 import { uid } from "@/lib/types";
 import { inputCls, labelCls, LoadingSkeleton, btnGhost, btnPrimary } from "@/components/ui";
 
@@ -24,7 +25,7 @@ function FormatPicker({ value, onChange }: { value: Format; onChange: (f: Format
         ["long", "Long pitch", "International rules · free hit"],
       ] as [Format, string, string][]).map(([f, title, desc]) => (
         <button key={f} type="button" onClick={() => onChange(f)}
-          className={`min-h-24 rounded-2xl border-2 p-4 text-left transition active:scale-[0.98] ${
+          className={`min-h-14 rounded-2xl border-2 p-2.5 text-left transition active:scale-[0.98] ${
             value === f ? "border-brand bg-brand/5" : "border-line bg-surface"}`}>
           <span className="block text-lg font-extrabold">{title}</span>
           <span className="mt-1 block text-[13px] leading-snug text-muted">{desc}</span>
@@ -44,7 +45,7 @@ function OversPicker({ format, value, custom, error, onPreset, onCustom }: {
       <div className="flex flex-wrap gap-2">
         {overPresets(format).map((o) => (
           <button key={o} type="button" onClick={() => onPreset(o)}
-            className={`score-num min-h-12 min-w-14 rounded-xl border-2 px-3 text-base font-extrabold transition active:scale-95 ${
+            className={`score-num min-h-10 min-w-12 rounded-xl border-2 px-3 text-base font-extrabold transition active:scale-95 ${
               !customActive && value === o ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>
             {o}
           </button>
@@ -164,7 +165,7 @@ function PlayersPicker({ value, onChange }: { value: number; onChange: (n: numbe
       <div className="flex flex-wrap gap-2">
         {[5, 6, 7, 8, 9, 10, 11].map((n) => (
           <button key={n} type="button" aria-pressed={value === n} onClick={() => onChange(n)}
-            className={`score-num min-h-12 min-w-14 rounded-xl border-2 px-3 text-base font-extrabold transition active:scale-95 ${
+            className={`score-num min-h-10 min-w-12 rounded-xl border-2 px-3 text-base font-extrabold transition active:scale-95 ${
               value === n ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>
             {n}
           </button>
@@ -206,9 +207,9 @@ function StepShell({ step, total, heading, onBack, onNext, nextLabel = "Next",
         <motion.div key={step} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.18 }}>
           <h2 className={compact
-            ? "mb-2 mt-2.5 text-xl font-extrabold tracking-tight"
-            : "mb-4 mt-5 text-2xl font-extrabold tracking-tight"}>{heading}</h2>
-          <div className={compact ? "space-y-2.5" : "space-y-7"}>{children}</div>
+            ? "mb-2 mt-2 text-lg font-extrabold tracking-tight"
+            : "mb-2.5 mt-2.5 text-xl font-extrabold tracking-tight"}>{heading}</h2>
+          <div className="space-y-2.5">{children}</div>
         </motion.div>
       </AnimatePresence>
       <div className={`${compact ? "mt-3" : "mt-8"} flex gap-3`}>
@@ -230,18 +231,24 @@ function StepShell({ step, total, heading, onBack, onNext, nextLabel = "Next",
 }
 
 function SectionHeading({ children }: { children: ReactNode }) {
-  return <h3 className="mb-3 text-lg font-extrabold tracking-tight">{children}</h3>;
+  return <h3 className="mb-2 text-base font-extrabold tracking-tight">{children}</h3>;
 }
 
 /** Step 1, all on one screen: format, overs, bowling pattern, players. */
 function SetupBlock({ format, overs, custom, error, quota, quotaError, pps,
-  onFormat, onPreset, onCustom, onQuota, onPps }: {
+  onFormat, onPreset, onCustom, onQuota, onPps, part = "main" }: {
   format: Format; overs: number; custom: string; error: string | null;
   quota: Quota; quotaError: string | null; pps: number;
   onFormat: (f: Format) => void; onPreset: (n: number) => void;
   onCustom: (text: string) => void; onQuota: (q: Quota) => void;
-  onPps: (n: number) => void;
+  onPps: (n: number) => void; part?: "main" | "bowling";
 }) {
+  if (part === "bowling") return (
+    <section>
+      <SectionHeading>Bowling pattern — how the {plural(overs, "over")} are shared</SectionHeading>
+      <QuotaFields format={format} overs={overs} quota={quota} pps={pps} error={quotaError} onChange={onQuota} />
+    </section>
+  );
   return (
     <>
       <section>
@@ -252,10 +259,6 @@ function SetupBlock({ format, overs, custom, error, quota, quotaError, pps,
         <SectionHeading>How many overs?</SectionHeading>
         <OversPicker format={format} value={overs} custom={custom} error={error}
           onPreset={onPreset} onCustom={onCustom} />
-      </section>
-      <section>
-        <SectionHeading>Bowling pattern — how the {plural(overs, "over")} are shared</SectionHeading>
-        <QuotaFields format={format} overs={overs} quota={quota} pps={pps} error={quotaError} onChange={onQuota} />
       </section>
       <section>
         <PlayersPicker value={pps} onChange={onPps} />
@@ -393,15 +396,10 @@ const TABS = [["match", "Quick match"], ["tournament", "Tournament"], ["team", "
 function CreateInner() {
   const router = useRouter();
   const params = useSearchParams();
-  const { data, update, clearAll, importData } = useStore();
+  const { data, update } = useStore();
   const [tab, setTab] = useState<(typeof TABS)[number][0]>(
     TABS.some(([k]) => k === params.get("tab"))
       ? (params.get("tab") as (typeof TABS)[number][0]) : "match");
-  // "Settings & data" in the More menu lands on the data section below.
-  useEffect(() => {
-    if (params.get("tab") === "settings")
-      document.getElementById("settings-data")?.scrollIntoView({ block: "start" });
-  }, [params]);
   const [format, setFormat] = useState<Format>("short");
   const [overs, setOversState] = useState(8);
   // Custom overs field starts EMPTY (placeholder only) — typing 7 means 7.
@@ -416,6 +414,7 @@ function CreateInner() {
   const [selectedTeams, setSelectedTeams] = useState<string[]>([]);
   const [tournTeamName, setTournTeamName] = useState("");
   const [autoFixtures, setAutoFixtures] = useState(true);
+  const [tournType, setTournType] = useState<TournamentType>("league-knockout");
   const [teamName, setTeamName] = useState(""); const [teamColor, setTeamColor] = useState(COLORS[0]);
   const [playersText, setPlayersText] = useState("");
   const [playerTeamId, setPlayerTeamId] = useState(""); const [playerName, setPlayerName] = useState("");
@@ -549,26 +548,33 @@ function CreateInner() {
     if (oversError) { setMsg(oversError); return; }
     if (quotaError) { setMsg(quotaError); return; }
     if (!tName.trim()) { setMsg("Enter a tournament name."); return; }
-    if (selectedTeams.length < 2) { setMsg("Pick at least 2 teams."); return; }
+    const meta = TOURNAMENT_TYPES.find((x) => x.type === tournType)!;
+    if (selectedTeams.length < meta.minTeams) {
+      setMsg(`${meta.label} needs at least ${meta.minTeams} teams — you have ${selectedTeams.length}.`);
+      return;
+    }
+    const init = initialFixtures(tournType, selectedTeams);
     const t: Tournament = {
       id: uid(), name: tName.trim(), format, overs, playersPerSide: pps, quota: effectiveQuota,
       teamIds: selectedTeams, venue: venue.trim() || "Local ground",
       createdAt: new Date().toISOString().slice(0, 10),
+      type: tournType, groups: init.groups, byes: init.byes,
     };
     update((d) => {
       d.tournaments.push(t);
       if (autoFixtures) {
-        for (let i = 0; i < selectedTeams.length; i++)
-          for (let j = i + 1; j < selectedTeams.length; j++) {
-            const a = d.teams.find((x) => x.id === selectedTeams[i])!;
-            const b = d.teams.find((x) => x.id === selectedTeams[j])!;
-            d.matches.push({
-              id: uid(), tournamentId: t.id, name: `${a.name} vs ${b.name}`, format, overs,
-              playersPerSide: pps, quota: effectiveQuota, teamAId: a.id, teamBId: b.id,
-              venue: t.venue, date: new Date().toISOString().slice(0, 10),
-              status: "upcoming", stage: "league", innings: [],
-            });
-          }
+        for (const f of init.fixtures) {
+          const a = d.teams.find((x) => x.id === f.a)!;
+          const b = d.teams.find((x) => x.id === f.b)!;
+          d.matches.push({
+            id: uid(), tournamentId: t.id,
+            name: f.name ? `${f.name} · ${a.name} vs ${b.name}` : `${a.name} vs ${b.name}`,
+            format, overs, playersPerSide: pps, quota: effectiveQuota,
+            teamAId: a.id, teamBId: b.id, venue: t.venue,
+            date: new Date().toISOString().slice(0, 10),
+            status: "upcoming", stage: f.stage, innings: [],
+          });
+        }
       }
       return d;
     });
@@ -626,36 +632,16 @@ function CreateInner() {
     </div>
   );
 
-  const exportJson = () => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "wicketline-guest-data.json"; a.click();
-    URL.revokeObjectURL(a.href);
-  };
-  const importJson = (file: File) => {
-    file.text().then((text) => {
-      try {
-        const parsed = JSON.parse(text);
-        const missing = ["teams", "tournaments", "matches"]
-          .filter((k) => !parsed || !Array.isArray(parsed[k]));
-        if (missing.length === 0) {
-          importData(parsed); setMsg("Data imported.");
-        } else {
-          setMsg(`This file is not Wicketline data — it is missing ${missing.join(", ")}. Export a backup from Wicketline and import that file.`);
-        }
-      } catch { setMsg("Could not read the file."); }
-    });
-  };
 
-  const compactStep2 = tab === "match" && !tournament && matchStep === 2;
+  const compactStep2 = tab === "match" && !tournament && matchStep === 3;
   return (
-    <div className={`mx-auto max-w-2xl px-4 ${compactStep2 ? "py-3" : "py-8"}`}>
+    <div className="mx-auto max-w-2xl px-4 py-2">
       {!compactStep2 && (<>
-        <h1 className="text-3xl font-extrabold tracking-tight">Start new</h1>
-        <p className="mt-1 text-muted">Everything works in guest mode — data stays in this browser.</p>
+        <h1 className="text-xl font-extrabold tracking-tight">Start new</h1>
+        
       </>)}
 
-      <div className={`${compactStep2 ? "mt-0" : "mt-6"} grid grid-cols-4 gap-1 rounded-2xl border border-line bg-surface p-1.5`} role="tablist">
+      <div className={`${compactStep2 ? "mt-0" : "mt-3"} grid grid-cols-4 gap-1 rounded-2xl border border-line bg-surface p-1.5`} role="tablist">
         {TABS.map(([key, label]) => (
           <button key={key} role="tab" aria-selected={tab === key} onClick={() => { setTab(key); setMsg(null); }}
             className={`relative min-h-10 whitespace-nowrap rounded-xl px-0.5 text-[12px] font-bold sm:min-h-11 sm:px-1 sm:text-sm ${tab === key ? "text-white" : "text-muted"}`}>
@@ -670,7 +656,7 @@ function CreateInner() {
 
       <AnimatePresence mode="wait">
         <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className={compactStep2 ? "py-3" : "py-6"}>
+          exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="py-2">
           {tab === "match" && (tournament ? (
             <div className="space-y-5">
               <p className="rounded-xl bg-brand/5 px-4 py-3 font-semibold">
@@ -690,17 +676,18 @@ function CreateInner() {
               </button>
             </div>
           ) : (
-            <StepShell step={matchStep} total={3}
+            <StepShell step={matchStep} total={4}
               heading={[
                 "Match setup",
+                "Bowling pattern",
                 "Teams and players",
                 "Toss",
               ][matchStep - 1]}
               onBack={matchStep > 1 ? () => { setMsg(null); setMatchStep(matchStep - 1); } : undefined}
-              onNext={matchStep < 3 ? () => { setMsg(null); setMatchStep(matchStep + 1); } : undefined}
-              nextLabel={matchStep === 1 ? "Next: Player names" : "Next: Toss"}
+              onNext={matchStep < 4 ? () => { setMsg(null); setMatchStep(matchStep + 1); } : undefined}
+              nextLabel={["Next: Bowling pattern", "Next: Player names", "Next: Toss"][matchStep - 1]}
               compact={compactStep2}
-              nextDisabled={matchStep === 1 && (!!oversError || !!quotaError)}>
+              nextDisabled={(matchStep === 1 && !!oversError) || (matchStep === 2 && !!quotaError)}>
               {matchStep === 1 && (
                 <SetupBlock format={format} overs={overs} custom={customOvers}
                   error={oversError} quota={quota} quotaError={quotaError} pps={pps}
@@ -708,6 +695,12 @@ function CreateInner() {
                   onQuota={setQuota} onPps={setPps} />
               )}
               {matchStep === 2 && (
+                <SetupBlock part="bowling" format={format} overs={overs} custom={customOvers}
+                  error={oversError} quota={quota} quotaError={quotaError} pps={pps}
+                  onFormat={changeFormat} onPreset={pickPreset} onCustom={changeCustomOvers}
+                  onQuota={setQuota} onPps={setPps} />
+              )}
+              {matchStep === 3 && (
                 <>
                   <p className="text-[13px] font-semibold leading-snug text-muted">
                     Names now, or skip and start fast — skipped players become Player 1, Player 2, Player 3…
@@ -747,7 +740,7 @@ function CreateInner() {
                   )}
                 </>
               )}
-              {matchStep === 3 && (
+              {matchStep === 4 && (
                 <>
                   <section>
                     <SectionHeading>Who won the toss?</SectionHeading>
@@ -804,11 +797,12 @@ function CreateInner() {
           ))}
 
           {tab === "tournament" && (
-            <StepShell step={tournStep} total={2}
-              heading={["Tournament setup", "Name and teams"][tournStep - 1]}
+            <StepShell step={tournStep} total={4}
+              heading={["Tournament setup", "Bowling pattern", "Tournament type", "Name and teams"][tournStep - 1]}
               onBack={tournStep > 1 ? () => { setMsg(null); setTournStep(tournStep - 1); } : undefined}
-              onNext={tournStep < 2 ? () => { setMsg(null); setTournStep(tournStep + 1); } : undefined}
-              nextDisabled={tournStep === 1 && (!!oversError || !!quotaError)}>
+              onNext={tournStep < 4 ? () => { setMsg(null); setTournStep(tournStep + 1); } : undefined}
+              nextLabel={["Next: Bowling pattern", "Next: Tournament type", "Next: Name and teams"][tournStep - 1]}
+              nextDisabled={(tournStep === 1 && !!oversError) || (tournStep === 2 && !!quotaError)}>
               {tournStep === 1 && (
                 <SetupBlock format={format} overs={overs} custom={customOvers}
                   error={oversError} quota={quota} quotaError={quotaError} pps={pps}
@@ -816,6 +810,30 @@ function CreateInner() {
                   onQuota={setQuota} onPps={setPps} />
               )}
               {tournStep === 2 && (
+                <SetupBlock part="bowling" format={format} overs={overs} custom={customOvers}
+                  error={oversError} quota={quota} quotaError={quotaError} pps={pps}
+                  onFormat={changeFormat} onPreset={pickPreset} onCustom={changeCustomOvers}
+                  onQuota={setQuota} onPps={setPps} />
+              )}
+              {tournStep === 3 && (
+                <>
+                  <div>
+                    <span className={labelCls}>Tournament type</span>
+                    <div className="grid grid-cols-2 gap-2">
+                      {TOURNAMENT_TYPES.map((meta) => (
+                        <button key={meta.type} type="button" onClick={() => setTournType(meta.type)}
+                          aria-pressed={tournType === meta.type}
+                          className={`min-h-12 rounded-2xl border-2 p-2.5 text-left transition active:scale-[0.98] ${
+                            tournType === meta.type ? "border-brand bg-brand/5" : "border-line bg-surface"}`}>
+                          <span className="block text-sm font-extrabold leading-tight">{meta.label}</span>
+                          <span className="mt-0.5 block text-[11px] leading-snug text-muted">{meta.desc}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+              {tournStep === 4 && (
                 <>
                   <div><span className={labelCls}>Tournament name</span>
                     <input value={tName} onChange={(e) => setTName(e.target.value)}
@@ -864,7 +882,7 @@ function CreateInner() {
                   <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-4 font-semibold">
                     <input type="checkbox" checked={autoFixtures} onChange={(e) => setAutoFixtures(e.target.checked)}
                       className="h-5 w-5 accent-[#5b1220]" />
-                    Auto-generate fixtures (everyone plays everyone once)
+                    Auto-generate fixtures for this tournament type
                   </label>
                   <button onClick={createTournament} className={`${btnPrimary} min-h-14 w-full text-lg`}>
                     Create tournament
@@ -951,25 +969,6 @@ function CreateInner() {
         </motion.div>
       </AnimatePresence>
 
-      <section id="settings-data" className="mt-2 scroll-mt-24 rounded-2xl border border-line bg-surface p-5">
-        <h2 className="font-extrabold">Settings &amp; your data (guest mode)</h2>
-        <p className="mt-1 text-sm leading-relaxed text-muted">
-          All data lives only in this browser. Export it to keep a backup. When supervisor login arrives,
-          you will be able to import this data into your account — the two will never merge on their own.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2.5">
-          <button onClick={exportJson} className={btnGhost}><Download size={16} /> Backup export</button>
-          <label className={`${btnGhost} cursor-pointer`}>
-            <Upload size={16} /> Backup import
-            <input type="file" accept="application/json" className="hidden"
-              onChange={(e) => e.target.files?.[0] && importJson(e.target.files[0])} />
-          </label>
-          <button onClick={() => { if (confirm("All data will be deleted. Are you sure?")) { clearAll(); setMsg("All data deleted."); } }}
-            className={`${btnGhost} text-live`}>
-            <Trash2 size={16} /> Delete all
-          </button>
-        </div>
-      </section>
     </div>
   );
 }

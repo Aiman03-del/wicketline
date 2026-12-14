@@ -10,9 +10,19 @@ export interface Team { id: string; name: string; short: string; color: string; 
  *  bowlers may go beyond that, up to `exceedMax` overs. */
 export interface Quota { normalMax: number; exceedCount: number; exceedMax: number }
 
+export type TournamentType =
+  | "league" | "knockout" | "league-knockout" | "playoffs"
+  | "groups-knockout" | "double-league";
+
 export interface Tournament {
   id: string; name: string; format: Format; overs: number; playersPerSide: number;
   quota: Quota; teamIds: string[]; venue: string; createdAt: string;
+  /** competition format; absent on older tournaments = league-knockout */
+  type?: TournamentType;
+  /** groups-knockout: [Group A team ids, Group B team ids] */
+  groups?: string[][];
+  /** knockout: top seeds that skip the preliminary round */
+  byes?: string[];
 }
 
 export interface Wicket {
@@ -51,7 +61,7 @@ export interface Innings {
 }
 
 export type MatchStatus = "upcoming" | "live" | "completed";
-export type Stage = "league" | "semi" | "final" | "friendly";
+export type Stage = "league" | "group" | "quarter" | "semi" | "qualifier1" | "eliminator" | "qualifier2" | "final" | "friendly";
 
 export interface Match {
   id: string; tournamentId?: string; name: string;

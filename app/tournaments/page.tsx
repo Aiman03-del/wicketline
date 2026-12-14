@@ -10,7 +10,7 @@ export default function Tournaments() {
   const { data } = useStore();
   if (!data) return <LoadingSkeleton />;
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-3">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight">
           <Trophy className="text-brand" /> Tournaments

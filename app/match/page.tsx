@@ -19,8 +19,8 @@ function MatchCentre() {
   if (!data) return <LoadingSkeleton />;
   const match = data.matches.find((m) => m.id === id);
   if (!match) return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <EmptyState title="Match not found" hint="In guest mode, data stays in this browser only — a link from another device will not open here."
+    <div className="mx-auto max-w-5xl px-4 py-4">
+      <EmptyState title="Match not found" hint="This match may have been deleted, or the link is wrong."
         action={<Link href="/" className={btnPrimary}>Go home</Link>} />
     </div>
   );
@@ -55,7 +55,7 @@ function MatchCentre() {
   const maxOver = Math.max(6, ...perOver);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-5xl px-4 py-3">
       <motion.div {...fadeUp}>
         <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-accent">
           {tournament ? <Link href={`/tournament?id=${tournament.id}`} className="hover:underline">{tournament.name}</Link> : "Friendly match"}
@@ -129,7 +129,7 @@ function MatchCentre() {
             </button>
           </div>
           <p className="mt-2.5 text-[12px] text-muted">
-            Guest mode: this link only opens on this device. Log in as supervisor for a public live link everyone can watch.
+            Log in to get a public live link everyone can watch.
           </p>
         </div>
       </motion.section>
