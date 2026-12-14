@@ -44,8 +44,8 @@ export default function Home() {
     <div className="mx-auto max-w-5xl px-4">
       <motion.section {...fadeUp} className="pt-4">
         <div className="grid grid-cols-2 gap-2.5">
-          <Link href="/create" className={`${btnPrimary} col-span-2 min-h-14 rounded-2xl text-base`}>Start a match</Link>
-          <Link href="/create?tab=tournament" className={`${btnGhost} min-h-13 rounded-2xl`}>Create tournament</Link>
+          <Link href="/create" className={`${btnPrimary} col-span-2 min-h-14 rounded-2xl text-base`}>Start match</Link>
+          <Link href="/create?tab=tournament" className={`${btnGhost} min-h-13 rounded-2xl`}>Start tournament</Link>
           <JoinTournamentButton className={`${btnGhost} min-h-13 rounded-2xl`} />
         </div>
       </motion.section>

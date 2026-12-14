@@ -19,7 +19,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
     a.download = user ? "wicketline-account-data.json" : "wicketline-data.json";
     a.click();
     URL.revokeObjectURL(a.href);
-    setMsg("Backup downloaded.");
+    setMsg("Backup saved.");
   };
   const importJson = (file: File) => {
     file.text().then((text) => {
@@ -28,7 +28,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
         const missing = ["teams", "tournaments", "matches"]
           .filter((k) => !parsed || !Array.isArray(parsed[k]));
         if (missing.length === 0) {
-          importData(parsed); setMsg("Backup imported.");
+          importData(parsed); setMsg("Load backuped.");
         } else {
           setMsg(`This file is not Wicketline data — it is missing ${missing.join(", ")}. Import a backup exported from Wicketline.`);
         }
@@ -70,14 +70,14 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
             <div className="mt-4 space-y-2.5">
               <div className={row}>
                 <div className="min-w-0">
-                  <p className="font-bold">Backup export</p>
+                  <p className="font-bold">Save backup</p>
                   <p className="text-[13px] text-muted">Download a copy of all your data.</p>
                 </div>
                 <button onClick={exportJson} className={`${btnGhost} shrink-0`}><Download size={16} /> Export</button>
               </div>
               <div className={row}>
                 <div className="min-w-0">
-                  <p className="font-bold">Backup import</p>
+                  <p className="font-bold">Load backup</p>
                   <p className="text-[13px] text-muted">Restore data from a backup file.</p>
                 </div>
                 <label className={`${btnGhost} shrink-0 cursor-pointer`}>

@@ -51,7 +51,7 @@ function Live() {
   if (!pub) return (
     <div className="mx-auto max-w-5xl px-4 py-4">
       <EmptyState title="Live match not found"
-        hint="Check the link, or ask the supervisor to share it again from the match."
+        hint="Check the link, or ask the organizer to share it again from the match."
         action={<Link href="/" className={btnPrimary}>Go home</Link>} />
     </div>
   );

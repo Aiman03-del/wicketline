@@ -21,7 +21,7 @@ export function Logo() {
 const NAV = [
   { href: "/", label: "Home", icon: Home },
   { href: "/tournaments", label: "Tournaments", icon: Trophy },
-  { href: "/create", label: "New match", icon: PlusCircle },
+  { href: "/create", label: "Start match", icon: PlusCircle },
 ];
 
 const MORE_LINKS = [
@@ -151,7 +151,7 @@ export function Header() {
               className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface p-5 sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl"
               onClick={(e) => e.stopPropagation()}>
               <div className="mb-1 flex items-start justify-between">
-                <h2 className="text-xl font-extrabold">{user ? "Your account" : "Supervisor login"}</h2>
+                <h2 className="text-xl font-extrabold">{user ? "Your account" : "Login"}</h2>
                 <button onClick={() => setLoginOpen(false)} aria-label="Close"
                   className="flex h-9 w-9 items-center justify-center rounded-full bg-surface2"><X size={18} /></button>
               </div>

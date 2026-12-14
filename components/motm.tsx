@@ -52,7 +52,7 @@ export function ManOfMatchCard({ match, teams, onOverride, autoOpen = false }: {
         {winner.points} points
         {overridden && (
           <span className="ml-2 rounded-full bg-accent/15 px-2 py-0.5 align-middle text-[11px] font-extrabold uppercase text-accent">
-            Supervisor&apos;s choice
+            Organizer&apos;s choice
           </span>
         )}
       </p>
@@ -62,7 +62,7 @@ export function ManOfMatchCard({ match, teams, onOverride, autoOpen = false }: {
       </button>
       {overridden && (
         <p className="mt-1 text-[13px] text-muted">
-          By points it was {automatic.name} ({automatic.points} points) — the supervisor chose {winner.name}.
+          By points it was {automatic.name} ({automatic.points} points) — the organizer chose {winner.name}.
         </p>
       )}
 
@@ -105,7 +105,7 @@ export function ManOfMatchCard({ match, teams, onOverride, autoOpen = false }: {
           <p className="mt-1.5"><b className="text-ink">Fielding:</b> catch, run out or stumping 10 points each
             (only when the fielder is selected — skipping the fielder in the wicket sheet means no fielding points, scoring is never blocked). <b className="text-ink">Winning team</b> player +10.</p>
           <p className="mt-1.5">Ties go to the winning-team player, then batting + bowling points.
-            The supervisor can change the winner below.</p>
+            The organizer can change the winner below.</p>
         </div>
       )}
 
@@ -116,7 +116,7 @@ export function ManOfMatchCard({ match, teams, onOverride, autoOpen = false }: {
         </button>
       ) : (
         <div className="mt-3 border-t border-line pt-3">
-          <p className="mb-2 text-sm font-extrabold">Supervisor: pick the Man of the Match</p>
+          <p className="mb-2 text-sm font-extrabold">Organizer: pick the Man of the Match</p>
           <div className="grid gap-2">
             {candidates.map((c) => (
               <button key={c.playerId} type="button"
@@ -160,7 +160,7 @@ export function ManOfMatchCard({ match, teams, onOverride, autoOpen = false }: {
             <h2 className="mt-2 text-5xl font-extrabold leading-[1.05] tracking-tight">{winner.name}</h2>
             <p className="mt-2 text-sm font-semibold text-[#e8d5bd]">
               {winner.teamName}{match.result ? ` · ${match.result}` : ""}
-              {overridden ? " · Supervisor's choice" : ""}
+              {overridden ? " · Organizer's choice" : ""}
             </p>
             <div className="mx-auto mt-4 h-0.5 w-14 bg-[#b08d3c]" />
             <div className="mt-5 grid grid-cols-3 divide-x divide-white/15">

@@ -60,7 +60,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <Link href="/create?tab=player" className="hover:text-brand">Players</Link>
                 <Link href="/rules" className="hover:text-brand">Rules</Link>
                 <Link href="/tournaments" className="hover:text-brand">Tournaments</Link>
-                <Link href="/create" className="hover:text-brand">Start new</Link>
+                <Link href="/create" className="hover:text-brand">Start match</Link>
               </nav>
             </div>
           </footer>

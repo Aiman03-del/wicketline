@@ -17,7 +17,7 @@ import { DeleteButton } from "@/components/delete-button";
 import { useRouter } from "next/navigation";
 
 const TABS = [
-  ["fixtures", "Fixtures"], ["table", "Points table"], ["awards", "Awards"],
+  ["fixtures", "Matches"], ["table", "Points table"], ["awards", "Awards"],
   ["bracket", "Knockout"], ["teams", "Teams"],
 ] as const;
 

@@ -21,7 +21,7 @@ function FormatPicker({ value, onChange }: { value: Format; onChange: (f: Format
   return (
     <div className="grid grid-cols-2 gap-3">
       {([
-        ["short", "Short pitch", "Six = out · no free hit · bowling pattern"],
+        ["short", "Short pitch", "Six = out · no free hit"],
         ["long", "Long pitch", "International rules · free hit"],
       ] as [Format, string, string][]).map(([f, title, desc]) => (
         <button key={f} type="button" onClick={() => onChange(f)}
@@ -136,9 +136,9 @@ function QuotaFields({ format, overs, quota, pps, error, onChange }: {
       </button>
       {advanced && (
         <div className="space-y-2">
-          <Stepper label="Normal max per bowler (overs)" value={quota.normalMax} min={1} max={overs}
+          <Stepper label="Most overs for one bowler" value={quota.normalMax} min={1} max={overs}
             onChange={(n) => { onChange({ ...quota, normalMax: n, exceedMax: Math.max(quota.exceedMax, n) }); }} />
-          <Stepper label="Bowlers allowed to exceed it" value={quota.exceedCount} min={0} max={pps}
+          <Stepper label="Bowlers who may bowl more" value={quota.exceedCount} min={0} max={pps}
             onChange={(n) => { onChange({ ...quota, exceedCount: n }); }} />
           <Stepper label="They may bowl up to (overs)" value={quota.exceedMax} min={1} max={overs}
             onChange={(n) => { onChange({ ...quota, exceedMax: n }); }} />
@@ -161,7 +161,7 @@ function QuotaFields({ format, overs, quota, pps, error, onChange }: {
 function PlayersPicker({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   return (
     <div>
-      <span className={labelCls}>Players per side</span>
+      <span className={labelCls}>Players in each team</span>
       <div className="grid grid-cols-7 gap-2">
         {[5, 6, 7, 8, 9, 10, 11].map((n) => (
           <button key={n} type="button" aria-pressed={value === n} onClick={() => onChange(n)}
@@ -378,14 +378,14 @@ function makeTeam(name: string, color: string, playerNames: string[] = [],
     id, name, short, color,
     players: playerNames.map((playerName, i) => ({
       id: `${id}-p${i + 1}`, name: playerName,
-      role: i < 5 ? "Batter" : i === 5 ? "Wicket-keeper" : i < 8 ? "All-rounder" : "Bowler",
+      role: i < 5 ? "Batsman" : i === 5 ? "Wicket-keeper" : i < 8 ? "All-rounder" : "Bowler",
       // Names after the playing side are squad extras (substitutes only).
       ...(i >= playingCount ? { extra: true } : {}),
     })),
   };
 }
 
-const TABS = [["match", "Quick match"], ["tournament", "Tournament"], ["team", "Team"], ["player", "Player"]] as const;
+const TABS = [["match", "Start match"], ["tournament", "Tournament"], ["team", "Team"], ["player", "Player"]] as const;
 
 function CreateInner() {
   const router = useRouter();
@@ -412,7 +412,7 @@ function CreateInner() {
   const [teamName, setTeamName] = useState(""); const [teamColor, setTeamColor] = useState(COLORS[0]);
   const [playersText, setPlayersText] = useState("");
   const [playerTeamId, setPlayerTeamId] = useState(""); const [playerName, setPlayerName] = useState("");
-  const [playerRole, setPlayerRole] = useState("Batter");
+  const [playerRole, setPlayerRole] = useState("Batsman");
   const [msg, setMsg] = useState<string | null>(null);
   const [matchStep, setMatchStep] = useState(1);
   const [tournStep, setTournStep] = useState(1);
@@ -631,7 +631,7 @@ function CreateInner() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-2">
       {!compactStep2 && (<>
-        <h1 className="text-xl font-extrabold tracking-tight [@media(max-height:700px)]:hidden">Start new</h1>
+        <h1 className="text-xl font-extrabold tracking-tight [@media(max-height:700px)]:hidden">Start match</h1>
         
       </>)}
 
@@ -661,24 +661,24 @@ function CreateInner() {
                 {teamPicker("Team A", teamAId, setTeamAId, newA, setNewA)}
                 {teamPicker("Team B", teamBId, setTeamBId, newB, setNewB)}
               </div>
-              <div><span className={labelCls}>Ground / venue (optional)</span>
+              <div><span className={labelCls}>Ground (optional)</span>
                 <input value={venue} onChange={(e) => setVenue(e.target.value)}
                   placeholder="e.g. Halishahar Math" className={inputCls} /></div>
               <button onClick={createTournamentMatch} className={`${btnPrimary} min-h-14 w-full text-lg`}>
-                Create match and start scoring
+                Start match
               </button>
             </div>
           ) : (
             <StepShell step={matchStep} total={4}
               heading={[
                 "Match setup",
-                "Bowling pattern",
+                "Bowling overs",
                 "Teams and players",
                 "Toss",
               ][matchStep - 1]}
               onBack={matchStep > 1 ? () => { setMsg(null); setMatchStep(matchStep - 1); } : undefined}
               onNext={matchStep < 4 ? () => { setMsg(null); setMatchStep(matchStep + 1); } : undefined}
-              nextLabel={["Next: Bowling pattern", "Next: Player names", "Next: Toss"][matchStep - 1]}
+              nextLabel={["Next: Bowling overs", "Next: Player names", "Next: Toss"][matchStep - 1]}
               compact={compactStep2}
               nextDisabled={(matchStep === 1 && !!oversError) || (matchStep === 2 && !!quotaError)}>
               {matchStep === 1 && (
@@ -696,7 +696,7 @@ function CreateInner() {
               {matchStep === 3 && (
                 <>
                   <p className="text-[13px] font-semibold leading-snug text-muted">
-                    Add names now, or skip — skipped players become Player 1, Player 2, Player 3…
+                    In a hurry? Quick start — names are typed during the match (openers, bowler, next batter). Or add full squads now.
                   </p>
                   <div className="grid grid-cols-2 gap-1 rounded-2xl bg-surface2 p-1.5" role="tablist"
                     aria-label="Choose team">
@@ -724,13 +724,11 @@ function CreateInner() {
                   <p className="text-center text-[12px] font-semibold leading-tight text-muted">
                     Both teams can skip — {squadTab === "A" ? "Team 2" : "Team 1"} is on the other tab.
                   </p>
-                  {!(skipA && skipB) && (
-                    <button type="button"
-                      onClick={() => { setSkipA(true); setSkipB(true); }}
-                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand/50 bg-surface text-sm font-extrabold text-brand transition-opacity active:opacity-80">
-                      Skip both player lists
-                    </button>
-                  )}
+                  <button type="button"
+                    onClick={() => { setSkipA(true); setSkipB(true); setMsg(null); setMatchStep(4); }}
+                    className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-base font-extrabold text-white transition-opacity active:opacity-80">
+                    Quick start — skip names, go to toss
+                  </button>
                 </>
               )}
               {matchStep === 4 && (
@@ -777,7 +775,7 @@ function CreateInner() {
                         ? (newA.trim() || "Team A") : (newB.trim() || "Team B")} will bat first.
                     </p>
                   )}
-                  <div><span className={labelCls}>Ground / venue (optional)</span>
+                  <div><span className={labelCls}>Ground (optional)</span>
                     <input value={venue} onChange={(e) => setVenue(e.target.value)}
                       placeholder="e.g. Halishahar Math" className={inputCls} /></div>
                   <button onClick={createQuickMatch} disabled={!tossWinner || !tossDecision}
@@ -791,10 +789,10 @@ function CreateInner() {
 
           {tab === "tournament" && (
             <StepShell step={tournStep} total={4}
-              heading={["Tournament setup", "Bowling pattern", "Tournament type", "Name and teams"][tournStep - 1]}
+              heading={["Tournament setup", "Bowling overs", "Tournament type", "Name and teams"][tournStep - 1]}
               onBack={tournStep > 1 ? () => { setMsg(null); setTournStep(tournStep - 1); } : undefined}
               onNext={tournStep < 4 ? () => { setMsg(null); setTournStep(tournStep + 1); } : undefined}
-              nextLabel={["Next: Bowling pattern", "Next: Tournament type", "Next: Name and teams"][tournStep - 1]}
+              nextLabel={["Next: Bowling overs", "Next: Tournament type", "Next: Name and teams"][tournStep - 1]}
               nextDisabled={(tournStep === 1 && !!oversError) || (tournStep === 2 && !!quotaError)}>
               {tournStep === 1 && (
                 <SetupBlock format={format} overs={overs} custom={customOvers}
@@ -831,7 +829,7 @@ function CreateInner() {
                   <div><span className={labelCls}>Tournament name</span>
                     <input value={tName} onChange={(e) => setTName(e.target.value)}
                       placeholder="e.g. Para Short Pitch Cup 2026" className={inputCls} /></div>
-                  <div><span className={labelCls}>Ground / venue</span>
+                  <div><span className={labelCls}>Ground</span>
                     <input value={venue} onChange={(e) => setVenue(e.target.value)}
                       placeholder="e.g. Halishahar Math" className={inputCls} /></div>
                   <div>
@@ -875,10 +873,10 @@ function CreateInner() {
                   <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-4 font-semibold">
                     <input type="checkbox" checked={autoFixtures} onChange={(e) => setAutoFixtures(e.target.checked)}
                       className="h-5 w-5 accent-[#5b1220]" />
-                    Auto-generate fixtures for this tournament type
+                    Make the match list automatically
                   </label>
                   <button onClick={createTournament} className={`${btnPrimary} min-h-14 w-full text-lg`}>
-                    Create tournament
+                    Start tournament
                   </button>
                 </>
               )}
@@ -952,7 +950,7 @@ function CreateInner() {
                   placeholder="e.g. Ariful Islam" className={inputCls} /></div>
               <div><span className={labelCls}>Role</span>
                 <div className="flex flex-wrap gap-2">
-                  {["Batter", "Bowler", "All-rounder", "Wicket-keeper"].map((r) => (
+                  {["Batsman", "Bowler", "All-rounder", "Wicket-keeper"].map((r) => (
                     <button key={r} type="button" onClick={() => setPlayerRole(r)}
                       className={`min-h-12 rounded-xl border-2 px-4 font-bold transition-opacity active:opacity-80 ${
                         playerRole === r ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>{r}</button>

@@ -128,7 +128,7 @@ export function AuthForm({ onDone }: { onDone: () => void }) {
       <button onClick={async () => { const e = await signInGoogle(); if (e) setMsg(e); }}
         className={`${btnGhost} mt-2.5 w-full`}><GoogleG /> Continue with Google</button>
       <p className="mt-3 text-xs leading-relaxed text-muted">
-        Owner / supervisor has full control and appoints the scorer. Opponent watches
+        The owner has full control and chooses the scorer. The other team watches
         live read-only. Public link needs no login.
       </p>
     </div>
@@ -166,7 +166,7 @@ export function ShareLive({ matchId }: { matchId: string }) {
       {open && (
         <div className="absolute right-0 z-40 mt-2 w-[min(92vw,360px)] rounded-2xl border border-line bg-surface p-4 shadow-xl">
           <div className="mb-2 flex items-center justify-between">
-            <b className="flex items-center gap-1.5 text-sm">Public live link</b>
+            <b className="flex items-center gap-1.5 text-sm">Live link — anyone can watch</b>
             <button onClick={() => setOpen(false)} aria-label="Close"
               className="flex h-8 w-8 items-center justify-center rounded-full bg-surface2"><X size={15} /></button>
           </div>

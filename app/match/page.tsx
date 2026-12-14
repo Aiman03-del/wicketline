@@ -183,7 +183,7 @@ function MatchCentre() {
                 <h2 className="border-b border-line px-4 py-3 font-extrabold">{batTeam?.name} — Batting</h2>
                 <table className="w-full min-w-[520px] text-sm">
                   <thead><tr className="text-left text-[12px] uppercase tracking-wide text-muted">
-                    <th className="px-4 py-2.5">Batter</th><th className="px-2 py-2.5 text-center">R</th>
+                    <th className="px-4 py-2.5">Batsman</th><th className="px-2 py-2.5 text-center">R</th>
                     <th className="px-2 py-2.5 text-center">B</th><th className="px-2 py-2.5 text-center">4s</th>
                     <th className="px-2 py-2.5 text-center">6s</th><th className="px-4 py-2.5 text-right">SR</th>
                   </tr></thead>

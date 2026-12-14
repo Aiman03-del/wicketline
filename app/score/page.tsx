@@ -13,6 +13,7 @@ import type { ExtraType, Innings, Match, Team, WicketType } from "@/lib/types";
 import { uid } from "@/lib/types";
 import { BallChip, EmptyState, LoadingSkeleton, ScoreFlip, TeamBadge, btnGhost, btnPrimary } from "@/components/ui";
 import { ManOfMatchCard } from "@/components/motm";
+import { PlayerPickerModal } from "@/components/player-picker";
 import { ShareLive } from "@/components/cloud-ui";
 import { claimScorer, matchAccess, releaseScorer } from "@/lib/cloud";
 
@@ -38,8 +39,6 @@ function Scorer() {
   const [openers, setOpeners] = useState<{
     battingTeamId: string; striker: NameChoice; nonStriker: NameChoice; bowler: NameChoice;
   } | null>(null);
-  const [newBatterName, setNewBatterName] = useState("");
-  const [newBowlerName, setNewBowlerName] = useState("");
   const [pendingFielder, setPendingFielder] = useState<WicketType | null>(null);
   const overlayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [lock, setLock] = useState<{ claimed: boolean; holder: string } | null>(null);
@@ -115,8 +114,14 @@ function Scorer() {
     if (!p) return "Unknown player";
     const dup = team.players.filter(
       (x) => x.name.toLowerCase() === p.name.toLowerCase()).length > 1;
-    return `${p.name} · ${p.role}${dup ? ` · #${i + 1}` : ""}${isExtra(team, p.id) ? " · Extra" : ""}`;
+    if (/^Player \d+$/.test(p.name)) return `${p.name}${isExtra(team, p.id) ? " · Extra" : ""}`;
+    return `${p.name} · ${p.role === "Batter" ? "Batsman" : p.role}${dup ? ` · #${i + 1}` : ""}${isExtra(team, p.id) ? " · Extra" : ""}`;
   };
+
+  const isDefaultName = (name: string) => /^Player \d+$/.test(name.trim());
+  /** Squad never named (quick match): names get typed as players come in. */
+  const teamUnnamed = (team: Team) =>
+    playingPlayers(team).length > 0 && playingPlayers(team).every((pl) => isDefaultName(pl.name));
 
   /** Big ball announcement: auto-dismisses after 0.40s, tap dismisses now.
    *  Dot balls never reach here (ballOverlay returns null for them). */
@@ -150,9 +155,25 @@ function Scorer() {
 
   const startInnings = (batting: Team, bowling: Team,
     sel: { striker: NameChoice; nonStriker: NameChoice; bowler: NameChoice }) => {
-    if (!choiceReady(sel.striker) || !choiceReady(sel.nonStriker) || !choiceReady(sel.bowler)) {
+    // Quick flow: typed names are welcome, blank keeps the Player N default.
+    const readyOrBlank = (team: Team, c: NameChoice) =>
+      choiceReady(c) || teamUnnamed(team);
+    if (!readyOrBlank(batting, sel.striker) || !readyOrBlank(batting, sel.nonStriker) ||
+        !readyOrBlank(bowling, sel.bowler)) {
       setError("Type the opening batsmen and bowler names, or pick them from the list."); return;
     }
+    /** Typed name takes over its Player N slot; blank keeps Player N. */
+    const resolveSlot = (team: Team, choice: NameChoice, slot: number, role: string): string => {
+      if (choice.id !== "__new") return choice.id;
+      const name = choice.name.trim();
+      const playing = playingPlayers(team);
+      const slotPlayer = playing[Math.min(slot, Math.max(0, playing.length - 1))];
+      if (!name) return slotPlayer ? slotPlayer.id : ensurePlayer(team, { id: "__new", name: `Player ${slot + 1}` }, role);
+      const existing = team.players.find((pl) => pl.name.toLowerCase() === name.toLowerCase());
+      if (existing) return existing.id;
+      if (slotPlayer && isDefaultName(slotPlayer.name)) { slotPlayer.name = name; return slotPlayer.id; }
+      return ensurePlayer(team, choice, role);
+    };
     const sameBatter = (sel.striker.id !== "__new" && sel.striker.id === sel.nonStriker.id) ||
       (sel.striker.name.trim() !== "" &&
         sel.striker.name.trim().toLowerCase() === sel.nonStriker.name.trim().toLowerCase());
@@ -162,9 +183,10 @@ function Scorer() {
       const bowl = d.teams.find((t) => t.id === bowling.id)!;
       const fresh = newInnings(bat.id, bowl.id);
       fresh.started = true;
-      fresh.strikerId = ensurePlayer(bat, sel.striker, "Batter");
-      fresh.nonStrikerId = ensurePlayer(bat, sel.nonStriker, "Batter");
-      fresh.currentBowlerId = ensurePlayer(bowl, sel.bowler, "Bowler");
+      fresh.strikerId = resolveSlot(bat, sel.striker, 0, "Batsman");
+      fresh.nonStrikerId = resolveSlot(bat, sel.nonStriker, 1, "Batsman");
+      fresh.currentBowlerId = resolveSlot(bowl, sel.bowler,
+        Math.max(0, playingPlayers(bowl).length - 1), "Bowler");
       const m = d.matches.find((x) => x.id === match.id)!;
       m.battingFirstId = m.battingFirstId ?? bat.id;
       m.innings = [...m.innings.filter((i) => i.started), fresh];
@@ -223,6 +245,7 @@ function Scorer() {
     const bowling = batting.id === teamA.id ? teamB : teamA;
     const fallback = (team: Team, index: number): NameChoice => {
       const playing = playingPlayers(team);
+      if (teamUnnamed(team)) return { id: "__new", name: "" };
       return playing[index] ? { id: playing[index].id, name: "" } : { id: "__new", name: "" };
     };
     const sel = openers && openers.battingTeamId === batting.id ? openers : {
@@ -241,6 +264,12 @@ function Scorer() {
       excludeId?: string) => (
       <div>
         <span className="mb-1.5 block text-[13px] font-bold text-muted">{label}</span>
+        {teamUnnamed(team) ? (
+          <input value={choice.name} aria-label={label}
+            placeholder={`${placeholder} — blank keeps the Player name`}
+            onChange={(e) => setChoice(key, { id: "__new", name: e.target.value })}
+            className="min-h-14 w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold" />
+        ) : (<>
         {playingPlayers(team).length > 0 && (
           <select value={choice.id} aria-label={label}
             onChange={(e) => setChoice(key, { id: e.target.value, name: choice.name })}
@@ -254,6 +283,7 @@ function Scorer() {
             onChange={(e) => setChoice(key, { id: "__new", name: e.target.value })}
             className="min-h-14 w-full rounded-xl border border-line bg-surface px-3.5 text-base font-semibold" />
         )}
+        </>)}
       </div>
     );
     return (
@@ -306,9 +336,9 @@ function Scorer() {
           </>
         )}
         <div className="mt-5 space-y-4">
-          {nameField("Opening batsman — striker (faces the first ball)", batting, sel.striker, "striker",
+          {nameField("Striker — faces the first ball", batting, sel.striker, "striker",
             "Opening batsman name", sel.nonStriker.id !== "__new" ? sel.nonStriker.id : undefined)}
-          {nameField("Opening batsman — non-striker", batting, sel.nonStriker, "nonStriker",
+          {nameField("Non-striker — other end", batting, sel.nonStriker, "nonStriker",
             "Opening batsman name", sel.striker.id !== "__new" ? sel.striker.id : undefined)}
           <p className="-mt-2 text-[13px] text-muted">
             The striker you pick is hidden from the non-striker list, so the same batter cannot be picked twice.
@@ -517,157 +547,116 @@ function Scorer() {
 
       {error && <p className="mt-3 rounded-xl bg-live/10 px-4 py-3 text-sm font-bold text-live">{error}</p>}
 
-      {/* Next-batter picker */}
-      {inn.awaitingBatter && !inn.completed && (
-        <section className="mt-4 rounded-2xl border-2 border-brand/40 bg-surface p-4">
-          <h2 className="mb-3 text-lg font-extrabold">Who is the next batter?</h2>
-          <div className="grid gap-2">
-            {availableBatters.map((p) => (
-              <button key={p.id} onClick={() => {
-                const next: Match = JSON.parse(JSON.stringify(match));
-                const ni = next.innings[next.innings.length - 1];
-                if (ni.awaitingBatter === "striker") ni.strikerId = p.id; else ni.nonStrikerId = p.id;
-                ni.awaitingBatter = null; saveMatch(next);
-              }}
-                className="flex min-h-14 items-center justify-between rounded-xl border border-line bg-bg px-4 text-left font-bold hover:border-brand active:opacity-80">
-                {playerLabel(batTeam, p.id)}
-              </button>
-            ))}
-            {substituteBatters.length > 0 && (
-              <>
-                <p className="pt-1 text-[12px] font-extrabold uppercase tracking-wide text-muted">
-                  Substitutes (extra players)
-                </p>
-                {substituteBatters.map((p) => (
-                  <button key={p.id} onClick={() => {
-                    const next: Match = JSON.parse(JSON.stringify(match));
-                    const ni = next.innings[next.innings.length - 1];
-                    if (ni.awaitingBatter === "striker") ni.strikerId = p.id; else ni.nonStrikerId = p.id;
-                    ni.awaitingBatter = null; saveMatch(next);
-                  }}
-                    className="flex min-h-14 items-center justify-between rounded-xl border border-dashed border-line bg-bg px-4 text-left font-bold hover:border-brand active:opacity-80">
-                    {playerLabel(batTeam, p.id)}
-                  </button>
-                ))}
-              </>
-            )}
-            {availableBatters.length === 0 && substituteBatters.length === 0 &&
-              summary.batting.length >= match.playersPerSide &&
-              <p className="text-muted">No batters left.</p>}
-          </div>
-          {summary.batting.length < match.playersPerSide && (
-            <form className="mt-3 flex gap-2" onSubmit={(e) => {
-              e.preventDefault();
-              const name = newBatterName.trim();
-              if (!name) return;
-              const clash = batTeam.players.find(
-                (p) => p.name.toLowerCase() === name.toLowerCase() &&
-                  (outIds.has(p.id) || p.id === inn.strikerId || p.id === inn.nonStrikerId));
-              if (clash) {
-                setError(outIds.has(clash.id)
-                  ? `${clash.name} is already out — pick another batter.`
-                  : `${clash.name} is already batting — pick another batter.`);
-                return;
-              }
-              setError(null);
-              update((d) => {
-                const team = d.teams.find((t) => t.id === batTeam.id)!;
-                const pid = ensurePlayer(team, { id: "__new", name }, "Batter");
-                const m = d.matches.find((x) => x.id === match.id)!;
-                const ni = m.innings[m.innings.length - 1];
-                if (ni.awaitingBatter === "striker") ni.strikerId = pid; else ni.nonStrikerId = pid;
-                ni.awaitingBatter = null;
-                return d;
-              });
-              setNewBatterName("");
-            }}>
-              <input value={newBatterName} onChange={(e) => setNewBatterName(e.target.value)}
-                aria-label="New batsman name" placeholder="New batsman name"
-                className="min-h-14 min-w-0 flex-1 rounded-xl border border-line bg-bg px-3.5 text-base font-semibold" />
-              <button type="submit" disabled={!newBatterName.trim()}
-                className={`${btnPrimary} min-h-14 shrink-0 px-5 disabled:opacity-40`}>
-                Add batter
-              </button>
-            </form>
-          )}
-        </section>
-      )}
-
-      {/* Next-bowler picker with quota */}
-      {inn.awaitingBowler && !inn.completed && !inn.awaitingBatter && (
-        <section className="mt-4 rounded-2xl border-2 border-brand/40 bg-surface p-4">
-          <h2 className="mb-1 text-lg font-extrabold">Who bowls the next over?</h2>
-          <p className="mb-3 text-[13px] text-muted">The bowler who bowled the previous over and bowlers out of quota are not shown.</p>
-          <div className="grid gap-2">
-            {[...playingPlayers(bowlTeam), ...extraPlayers(bowlTeam)]
-              .filter((p) => bowlerEligibility(inn, p.id, match.quota).ok)
-              .map((p) => {
-              const e = bowlerEligibility(inn, p.id, match.quota);
-              const card = summary.bowling.find((b) => b.playerId === p.id);
-              return (
-                <button key={p.id} onClick={() => {
-                  const next: Match = JSON.parse(JSON.stringify(match));
-                  const ni = next.innings[next.innings.length - 1];
-                  ni.currentBowlerId = p.id; ni.awaitingBowler = false; saveMatch(next);
-                }}
-                  className={`flex min-h-14 items-center justify-between gap-3 rounded-xl border bg-bg px-4 text-left font-bold hover:border-brand active:opacity-80 ${
-                    isExtra(bowlTeam, p.id) ? "border-dashed border-line" : "border-line"}`}>
-                  <span>{playerLabel(bowlTeam, p.id)}
-                    {card && <span className="score-num block text-[12px] font-medium text-muted">
-                      {card.overs}-{card.maidens}-{card.runs}-{card.wickets}
-                      {card.maidens > 0 ? ` · ${plural(card.maidens, "maiden")}` : ""}</span>}
-                  </span>
-                  <span className="shrink-0 text-right text-[12px] font-bold text-good">
-                    up to {plural(e.remaining, "over")} left
-                    {e.bowled >= match.quota.normalMax && match.quota.exceedCount > 0 &&
-                      <span className="block font-semibold text-muted">extra-over slot</span>}
-                  </span>
-                </button>
-              );
-            })}
-            {bowlTeam.players.every((p) => !bowlerEligibility(inn, p.id, match.quota).ok) && (
-              <p className="rounded-xl bg-surface2 px-4 py-3 text-sm font-semibold text-muted">
-                No squad bowler can bowl this over (previous over / quota) — add another bowler below.
-              </p>
-            )}
-          </div>
-          {(summary.bowling.length < match.playersPerSide ||
-            bowlTeam.players.every((p) => !bowlerEligibility(inn, p.id, match.quota).ok)) && (
-            <form className="mt-3 flex gap-2" onSubmit={(e) => {
-              e.preventDefault();
-              const name = newBowlerName.trim();
-              if (!name) return;
-              const clash = bowlTeam.players.find(
-                (p) => p.name.toLowerCase() === name.toLowerCase() &&
-                  !bowlerEligibility(inn, p.id, match.quota).ok);
-              if (clash) {
-                setError(clash.id === inn.previousBowlerId
-                  ? `${clash.name} bowled the previous over — pick another bowler.`
-                  : `${clash.name} has finished their quota — pick another bowler.`);
-                return;
-              }
-              setError(null);
-              update((d) => {
-                const team = d.teams.find((t) => t.id === bowlTeam.id)!;
-                const pid = ensurePlayer(team, { id: "__new", name }, "Bowler");
-                const m = d.matches.find((x) => x.id === match.id)!;
-                const ni = m.innings[m.innings.length - 1];
-                ni.currentBowlerId = pid; ni.awaitingBowler = false;
-                return d;
-              });
-              setNewBowlerName("");
-            }}>
-              <input value={newBowlerName} onChange={(e) => setNewBowlerName(e.target.value)}
-                aria-label="New bowler name" placeholder="New bowler name"
-                className="min-h-14 min-w-0 flex-1 rounded-xl border border-line bg-bg px-3.5 text-base font-semibold" />
-              <button type="submit" disabled={!newBowlerName.trim()}
-                className={`${btnPrimary} min-h-14 shrink-0 px-5 disabled:opacity-40`}>
-                Add bowler
-              </button>
-            </form>
-          )}
-        </section>
-      )}
+      {/* Who is next? — modal pickers, scoring waits until chosen */}
+      <PlayerPickerModal
+        open={!!inn.awaitingBatter && !inn.completed}
+        title="Who is the next batsman?"
+        subtitle={`${batTeam.name} — tap a player, or type a new name.`}
+        searchLabel="batsman"
+        addLabel="Add batsman"
+        canAdd={summary.batting.length < match.playersPerSide}
+        error={error}
+        emptyText="No batsmen left."
+        items={[
+          ...availableBatters.map((p) => ({ id: p.id, label: playerLabel(batTeam, p.id) })),
+          ...substituteBatters.map((p) => ({
+            id: p.id, label: playerLabel(batTeam, p.id), dashed: true,
+            group: "Extra players",
+          })),
+        ]}
+        onPick={(pid) => {
+          const next: Match = JSON.parse(JSON.stringify(match));
+          const ni = next.innings[next.innings.length - 1];
+          if (ni.awaitingBatter === "striker") ni.strikerId = pid; else ni.nonStrikerId = pid;
+          ni.awaitingBatter = null; setError(null); saveMatch(next);
+        }}
+        onAdd={(name) => {
+          const clash = batTeam.players.find(
+            (p) => p.name.toLowerCase() === name.toLowerCase() &&
+              (outIds.has(p.id) || p.id === inn.strikerId || p.id === inn.nonStrikerId));
+          if (clash) {
+            setError(outIds.has(clash.id)
+              ? `${clash.name} is already out — pick another batsman.`
+              : `${clash.name} is already batting — pick another batsman.`);
+            return;
+          }
+          setError(null);
+          update((d) => {
+            const team = d.teams.find((t) => t.id === batTeam.id)!;
+            const slot = team.players.find((pl) =>
+              availableBatters.some((a) => a.id === pl.id) && isDefaultName(pl.name));
+            let pid: string;
+            if (slot) { slot.name = name; pid = slot.id; }
+            else pid = ensurePlayer(team, { id: "__new", name }, "Batsman");
+            const m = d.matches.find((x) => x.id === match.id)!;
+            const ni = m.innings[m.innings.length - 1];
+            if (ni.awaitingBatter === "striker") ni.strikerId = pid; else ni.nonStrikerId = pid;
+            ni.awaitingBatter = null;
+            return d;
+          });
+        }}
+        onUndo={inn.balls.length > 0 ? undo : undefined}
+      />
+      <PlayerPickerModal
+        open={inn.awaitingBowler && !inn.completed && !inn.awaitingBatter}
+        title="Who bowls the next over?"
+        subtitle="Last over's bowler and bowlers who finished their overs are not shown."
+        searchLabel="bowler"
+        addLabel="Add bowler"
+        canAdd={summary.bowling.length < match.playersPerSide ||
+          bowlTeam.players.every((p) => !bowlerEligibility(inn, p.id, match.quota).ok)}
+        error={error}
+        emptyText="No bowler from the team can bowl this over — type a new bowler name above."
+        items={[...playingPlayers(bowlTeam), ...extraPlayers(bowlTeam)]
+          .filter((p) => bowlerEligibility(inn, p.id, match.quota).ok)
+          .map((p) => {
+            const e = bowlerEligibility(inn, p.id, match.quota);
+            const card = summary.bowling.find((b) => b.playerId === p.id);
+            return {
+              id: p.id,
+              label: playerLabel(bowlTeam, p.id),
+              dashed: isExtra(bowlTeam, p.id),
+              sub: card
+                ? `${card.overs}-${card.maidens}-${card.runs}-${card.wickets}` +
+                  (card.maidens > 0 ? ` · ${plural(card.maidens, "maiden")}` : "")
+                : undefined,
+              right: `up to ${plural(e.remaining, "over")} left`,
+              rightSub: e.bowled >= match.quota.normalMax && match.quota.exceedCount > 0
+                ? "extra-over slot" : undefined,
+            };
+          })}
+        onPick={(pid) => {
+          const next: Match = JSON.parse(JSON.stringify(match));
+          const ni = next.innings[next.innings.length - 1];
+          ni.currentBowlerId = pid; ni.awaitingBowler = false; setError(null); saveMatch(next);
+        }}
+        onAdd={(name) => {
+          const clash = bowlTeam.players.find(
+            (p) => p.name.toLowerCase() === name.toLowerCase() &&
+              !bowlerEligibility(inn, p.id, match.quota).ok);
+          if (clash) {
+            setError(clash.id === inn.previousBowlerId
+              ? `${clash.name} bowled the previous over — pick another bowler.`
+              : `${clash.name} has finished his overs — pick another bowler.`);
+            return;
+          }
+          setError(null);
+          update((d) => {
+            const team = d.teams.find((t) => t.id === bowlTeam.id)!;
+            const slot = playingPlayers(team).find((pl) => isDefaultName(pl.name) &&
+              bowlerEligibility(inn, pl.id, match.quota).ok &&
+              !summary.bowling.some((b) => b.playerId === pl.id && b.legalBalls > 0));
+            let pid: string;
+            if (slot) { slot.name = name; pid = slot.id; }
+            else pid = ensurePlayer(team, { id: "__new", name }, "Bowler");
+            const m = d.matches.find((x) => x.id === match.id)!;
+            const ni = m.innings[m.innings.length - 1];
+            ni.currentBowlerId = pid; ni.awaitingBowler = false;
+            return d;
+          });
+        }}
+        onUndo={inn.balls.length > 0 ? undo : undefined}
+      />
 
       {inn.completed && (
         <section className="mt-4 rounded-2xl border border-line bg-surface p-4 text-center">
