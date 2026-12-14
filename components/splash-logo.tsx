@@ -28,18 +28,12 @@ export function SplashLogo() {
   return (
     <div role="presentation" aria-hidden
       onClick={() => { setFading(true); setTimeout(() => setShow(false), 200); }}
-      className="wl-splash fixed inset-0 z-[60] flex flex-col items-center justify-center gap-5 bg-[#5b1220] transition-opacity duration-300"
+      className="wl-splash fixed inset-0 z-[60] flex items-center justify-center bg-[#5b1220] transition-opacity duration-300"
       style={{ opacity: fading ? 0 : 1 }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={LOGO_A_SRC} alt="" width={220} height={220}
         className="wl-logo-zoom rounded-[32px] shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
         style={{ width: 220, height: 220, objectFit: "cover" }} />
-      <div className="text-center">
-        <p className="text-3xl font-extrabold tracking-tight text-[#fffaf0]">Wicketline</p>
-        <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.28em] text-[#d4af5f]">
-          Live scoring · Tournaments
-        </p>
-      </div>
     </div>
   );
 }

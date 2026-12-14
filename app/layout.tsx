@@ -34,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Critical splash CSS: splash is first paint, no homepage flash.
             Head script hides it pre-paint on repeat views in a session. */}
         <style dangerouslySetInnerHTML={{ __html:
-          `.wl-splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#5b1220}` +
+          `.wl-splash{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#5b1220}` +
           `html.wl-splash-done .wl-splash{display:none}` +
           `@keyframes wl-splash-failsafe{to{opacity:0;visibility:hidden}}` +
           `.wl-splash{animation:wl-splash-failsafe .4s ease 3s forwards}` }} />
