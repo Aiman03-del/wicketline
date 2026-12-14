@@ -21,7 +21,8 @@ export default function Home() {
   const [tab, setTab] = useState<HomeTab | null>(null);
   if (!data) return <LoadingSkeleton />;
   const live = data.matches.filter((m) => m.status === "live");
-  const upcoming = data.matches.filter((m) => m.status === "upcoming");
+  const today = new Date().toISOString().slice(0, 10);
+  const upcoming = data.matches.filter((m) => m.status === "upcoming" && m.date >= today);
   const results = data.matches.filter((m) => m.status === "completed").slice().reverse();
   const counts: Record<HomeTab, number> = {
     live: live.length,
@@ -51,7 +52,7 @@ export default function Home() {
         </div>
         </div>
         <div className="hidden shrink-0 sm:block">
-          <LogoZoom size={150} />
+          <LogoZoom size={132} />
         </div>
         <div className="shrink-0 sm:hidden">
           <LogoZoom size={72} />
@@ -76,7 +77,7 @@ export default function Home() {
               )}
               {label}
             </span>
-            <span className={`relative text-[10px] font-bold ${active === key ? "text-white/80" : "text-muted"}`}>
+            <span className={`relative text-[11px] font-bold leading-none ${active === key ? "text-white/85" : "text-muted"}`}>
               {counts[key]}
             </span>
           </button>
@@ -98,10 +99,6 @@ export default function Home() {
 
         {active === "tournaments" && (
           <>
-          <div className="mb-4 grid grid-cols-2 gap-2.5">
-            <Link href="/create?tab=tournament" className={`${btnPrimary} min-h-14 px-2! text-sm whitespace-nowrap`}><Trophy size={18} /> Create tournament</Link>
-            <JoinTournamentButton className={`${btnPrimary} min-h-14 px-2! text-sm whitespace-nowrap`} />
-          </div>
           {data.tournaments.length === 0 ? (
             <EmptyState title="No tournaments yet"
               hint="Create your first tournament in under a minute, or join one with a room code." />

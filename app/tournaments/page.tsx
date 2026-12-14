@@ -11,7 +11,7 @@ export default function Tournaments() {
   if (!data) return <LoadingSkeleton />;
   return (
     <div className="mx-auto max-w-5xl px-4 py-3">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight">
           <Trophy className="text-brand" /> Tournaments
         </h1>
@@ -41,7 +41,7 @@ export default function Tournaments() {
                     </span>
                   </div>
                   <p className="mt-1.5 text-sm text-muted">
-                    {t.teamIds.length} team · {t.overs} overs · {t.playersPerSide} players a side
+                    {t.teamIds.length} {t.teamIds.length === 1 ? "team" : "teams"} · {t.overs} {t.overs === 1 ? "over" : "overs"} · {t.playersPerSide} players a side
                   </p>
                   <p className="text-sm text-muted">{t.venue}</p>
                   <p className="mt-3 text-sm font-semibold">

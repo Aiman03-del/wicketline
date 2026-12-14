@@ -37,7 +37,7 @@ export default function Rules() {
   const [active, setActive] = useState(0);
   const [title, points] = SECTIONS[active];
   return (
-    <div className="mx-auto max-w-3xl px-4 py-3">
+    <div className="mx-auto max-w-5xl px-4 py-3">
       <motion.div {...fadeUp}>
         <h1 className="text-2xl font-extrabold tracking-tight">Match rules</h1>
         <p className="mt-1 text-sm text-muted">Pick long pitch or short pitch when creating a match, and the system scores by those rules.</p>

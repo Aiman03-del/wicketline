@@ -11,7 +11,7 @@ export function LogoZoom({ size = 240 }: { size?: number }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={LOGO_A_SRC} alt="" width={size} height={size}
         className="wl-logo-zoom"
-        style={{ width: size, height: size, objectFit: "cover", display: "block" }} />
+        style={{ width: size, height: size, objectFit: "cover", display: "block", transform: "scale(1.45)" }} />
     </div>
   );
 }

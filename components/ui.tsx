@@ -110,7 +110,7 @@ export function MatchCard({ match, teams, index = 0 }: { match: Match; teams: Te
 
 export function EmptyState({ title, hint, action }: { title: string; hint?: string; action?: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-line bg-surface px-6 py-12 text-center">
+    <div className="rounded-2xl border border-dashed border-line bg-surface px-6 py-8 text-center">
       <p className="text-lg font-bold">{title}</p>
       {hint && <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{hint}</p>}
       {action && <div className="mt-5">{action}</div>}
@@ -132,7 +132,7 @@ export function LoadingSkeleton() {
 export const btnPrimary =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-[15px] font-bold text-white transition hover:brightness-110 active:scale-[0.98] disabled:opacity-40";
 export const btnGhost =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-semibold transition hover:border-brand/60 active:scale-[0.98] disabled:opacity-40";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-semibold transition hover:border-brand/60 active:scale-[0.98] disabled:opacity-40";
 export const inputCls =
   "min-h-12 w-full rounded-xl border border-line bg-surface px-3.5 text-[15px] text-ink placeholder:text-muted";
 export const labelCls = "mb-1.5 block text-[13px] font-bold text-muted";

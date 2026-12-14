@@ -147,7 +147,7 @@ export function Header() {
               initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
               exit={{ y: 40, opacity: 0, transition: { duration: 0.12 } }}
               transition={{ type: "spring", stiffness: 320, damping: 30 }}
-              className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-6 sm:rounded-3xl"
+              className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl"
               onClick={(e) => e.stopPropagation()}>
               <div className="mb-1 flex items-start justify-between">
                 <h2 className="text-xl font-extrabold">{user ? "Your account" : "Supervisor login"}</h2>

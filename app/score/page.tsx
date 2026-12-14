@@ -415,7 +415,7 @@ function Scorer() {
       </AnimatePresence>
 
       {/* Score header */}
-      <section className="relative overflow-hidden rounded-3xl border border-line bg-surface p-5">
+      <section className="relative overflow-hidden rounded-3xl border border-line bg-surface p-4">
         <div className="flex items-center gap-3">
           <TeamBadge team={batTeam} size={44} />
           <div className="min-w-0 flex-1">
@@ -430,7 +430,7 @@ function Scorer() {
             <span className="score-num block text-sm font-semibold text-muted">({summary.oversText}/{match.overs} overs)</span>
           </p>
         </div>
-        <div className="mt-4 space-y-1.5 border-t border-line pt-3.5 text-[15px]">
+        <div className="mt-3 space-y-1 border-t border-line pt-2.5 text-[15px]">
           <div className="flex items-baseline justify-between gap-3">
             <span className="min-w-0 truncate font-extrabold">{playerName(batTeam, inn.strikerId)} *</span>
             <span className="score-num shrink-0 font-extrabold">{strikerCard ? `${strikerCard.runs} (${strikerCard.balls})` : "0 (0)"}</span>
@@ -653,7 +653,7 @@ function Scorer() {
       )}
 
       {inn.completed && (
-        <section className="mt-4 rounded-3xl border border-line bg-surface p-5 text-center">
+        <section className="mt-4 rounded-3xl border border-line bg-surface p-4 text-center">
           <h2 className="text-xl font-extrabold">
             {match.status === "completed" ? match.result : "Innings complete"}
           </h2>
@@ -697,14 +697,14 @@ function Scorer() {
             {[0, 1, 2, 3].map((runs) => (
               <button key={runs}
                 onClick={() => deliver({ runs, extraType: extraMode ?? undefined })}
-                className="score-num flex min-h-[72px] items-center justify-center rounded-2xl border-2 border-line bg-surface text-3xl font-extrabold text-brand transition hover:border-brand/60 active:scale-95">
+                className="score-num flex min-h-16 items-center justify-center rounded-2xl border-2 border-line bg-surface text-3xl font-extrabold text-brand transition hover:border-brand/60 active:scale-95">
                 {runs}
               </button>
             ))}
             {[4, 6].map((runs) => (
               <button key={runs}
                 onClick={() => deliver({ runs, extraType: extraMode ?? undefined })}
-                className="flex min-h-[72px] flex-col items-center justify-center rounded-2xl bg-brand text-white transition active:scale-95">
+                className="flex min-h-16 flex-col items-center justify-center rounded-2xl bg-brand text-white transition active:scale-95">
                 <span className="score-num text-3xl font-extrabold">{runs}</span>
                 {runs === 6 && match.format === "short" && !extraMode && (
                   <span className="text-[10px] font-extrabold uppercase">6 = OUT!</span>
@@ -714,14 +714,14 @@ function Scorer() {
             {([["wide", "WD"], ["noball", "NB"]] as [ExtraType, string][]).map(([type, label]) => (
               <button key={type}
                 onClick={() => setExtraMode(extraMode === type ? null : type)}
-                className={`min-h-[72px] rounded-2xl border-2 text-xl font-extrabold transition active:scale-95 ${
+                className={`min-h-16 rounded-2xl border-2 text-xl font-extrabold transition active:scale-95 ${
                   extraMode === type ? "border-accent bg-accent text-white" : "border-line bg-surface text-brand hover:border-accent/70"}`}>
                 {label}
               </button>
             ))}
           </div>
           <button onClick={() => setWicketOpen(true)} disabled={!!extraMode}
-            className="mt-2.5 min-h-16 w-full rounded-2xl bg-live text-2xl font-extrabold uppercase tracking-wide text-white transition active:scale-[0.98] disabled:opacity-40">
+            className="mt-2 min-h-14 w-full rounded-2xl bg-live text-2xl font-extrabold uppercase tracking-wide text-white transition active:scale-[0.98] disabled:opacity-40">
             Wicket
           </button>
           <div className="mt-2.5 grid grid-cols-3 gap-2.5">
@@ -736,9 +736,6 @@ function Scorer() {
             <button onClick={() => deliver({ runs: 5, extraType: extraMode ?? undefined })}
               className={`${btnGhost} score-num min-h-12 font-extrabold`}>5 runs</button>
           </div>
-          <p className="mt-3 text-center text-[12px] text-muted">
-            For a wide, no-ball or bye, tap that button first, then the runs.
-          </p>
         </section>
       )}
 
@@ -753,7 +750,7 @@ function Scorer() {
               initial={{ y: 60 }} animate={{ y: 0 }}
               exit={{ opacity: 0, transition: { duration: 0.01 } }}
               transition={{ type: "spring", stiffness: 340, damping: 32 }}
-              className="w-full max-w-md rounded-t-3xl bg-surface p-5 sm:rounded-3xl"
+              className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-4 sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl"
               onClick={(e) => e.stopPropagation()}>
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-lg font-extrabold">How was the batter out?</h2>

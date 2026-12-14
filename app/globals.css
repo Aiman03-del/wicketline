@@ -4,8 +4,8 @@
 
 :root {
   --bg: #f3e9d7; --surface: #fffaf0; --surface2: #eadfc8; --line: #ddcdaa;
-  --ink: #2b1710; --muted: #7a5f52; --brand: #5b1220; --brand-ink: #fffaf0;
-  --accent: #7a5a12; --live: #c0272d; --good: #3f6212;
+  --ink: #2b1710; --muted: #5f463a; --brand: #5b1220; --brand-ink: #fffaf0;
+  --accent: #6b4e0e; --live: #a81e24; --good: #3f6212;
 }
 .dark {
   --bg: #1d0d10; --surface: #2a1418; --surface2: #3a1d22; --line: #4d2a30;
@@ -25,18 +25,25 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 body { background: var(--bg); color: var(--ink); font-family: var(--font-inter), system-ui, sans-serif; }
 ::selection { background: #5b1220; color: #fffaf0; }
 input, select, textarea { outline: none; }
+input::placeholder, textarea::placeholder { color: color-mix(in srgb, var(--muted) 62%, transparent); font-weight: 400; }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--brand) 45%, transparent) transparent; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--brand) 40%, transparent); border-radius: 999px; }
+::-webkit-scrollbar-track { background: transparent; }
 input:focus, select:focus, textarea:focus { border-color: var(--brand) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent); }
 .score-num { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 
 /* Logo A zoom in/out (splash + hero). Smooth ~1.2s, holds final size. */
 @keyframes wl-logo-zoom {
-  0% { transform: scale(0.86); opacity: 0.35; }
+  0% { transform: scale(1.25); opacity: 0.35; }
   18% { opacity: 1; }
-  45% { transform: scale(1.06); opacity: 1; }
-  70% { transform: scale(0.98); }
-  100% { transform: scale(1); opacity: 1; }
+  45% { transform: scale(1.54); opacity: 1; }
+  70% { transform: scale(1.42); }
+  100% { transform: scale(1.45); opacity: 1; }
 }
 .wl-logo-zoom { animation: wl-logo-zoom 1.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) {
   .wl-logo-zoom { animation: none; }
 }
+
+@media (max-height: 700px) { .wl-hide-short { display: none !important; } }

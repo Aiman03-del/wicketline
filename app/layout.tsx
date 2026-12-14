@@ -52,8 +52,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <CloudErrorBanner />
           <ImportPrompt />
           <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
-          <footer className="hidden shrink-0 border-t border-line py-3 md:block">
-            <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 text-sm text-muted">
+          <footer className="hidden shrink-0 border-t border-line py-2 md:block [@media(max-height:700px)]:hidden">
+            <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 text-[13px] text-muted">
               <p><span className="font-bold text-ink">Wicketline</span> · Live scoring and tournament management for long pitch and short pitch cricket.</p>
               <nav className="flex flex-wrap gap-4 font-semibold">
                 <Link href="/create?tab=team" className="hover:text-brand">Teams</Link>

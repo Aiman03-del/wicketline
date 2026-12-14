@@ -26,8 +26,8 @@ function FormatPicker({ value, onChange }: { value: Format; onChange: (f: Format
       ] as [Format, string, string][]).map(([f, title, desc]) => (
         <button key={f} type="button" onClick={() => onChange(f)}
           className={`min-h-14 rounded-2xl border-2 p-2.5 text-left transition active:scale-[0.98] ${
-            value === f ? "border-brand bg-brand/5" : "border-line bg-surface"}`}>
-          <span className="block text-lg font-extrabold">{title}</span>
+            value === f ? "border-brand bg-brand/10 shadow-[inset_0_0_0_1px_var(--brand)]" : "border-line bg-surface"}`}>
+          <span className="block text-base font-extrabold">{title}</span>
           <span className="mt-1 block text-[13px] leading-snug text-muted">{desc}</span>
         </button>
       ))}
@@ -42,25 +42,25 @@ function OversPicker({ format, value, custom, error, onPreset, onCustom }: {
   const customActive = custom !== "" && !error;
   return (
     <div>
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
         {overPresets(format).map((o) => (
           <button key={o} type="button" onClick={() => onPreset(o)}
-            className={`score-num min-h-10 min-w-12 rounded-xl border-2 px-3 text-base font-extrabold transition active:scale-95 ${
+            className={`score-num min-h-11 w-full rounded-xl border-2 px-1 text-base font-extrabold transition active:scale-95 ${
               !customActive && value === o ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>
             {o}
           </button>
         ))}
-        <label className={`flex items-center rounded-xl border-2 bg-surface px-3 ${
+        <label className={`col-span-2 flex items-center rounded-xl border-2 bg-surface px-3 sm:col-span-1 ${
           error ? "border-live" : customActive ? "border-brand" : "border-line"}`}>
           <input type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off"
-            aria-label="Custom overs" placeholder="Custom overs" value={custom}
+            aria-label="Custom overs" placeholder="Custom" value={custom}
             onChange={(e) => onCustom(e.target.value)}
-            className="score-num min-h-12 w-28 bg-transparent text-base font-extrabold outline-none placeholder:text-[13px] placeholder:font-bold placeholder:text-muted" />
+            className="score-num min-h-11 w-full min-w-0 bg-transparent text-base font-extrabold outline-none placeholder:text-[13px] placeholder:font-bold placeholder:text-muted" />
         </label>
       </div>
       {error
         ? <p className="mt-2 text-sm font-bold text-live">{error}</p>
-        : <p className="mt-2 text-[13px] font-semibold text-muted">
+        : <p className="wl-hide-short mt-2 text-[13px] font-semibold text-muted">
             {formatLabel(format)}: maximum {MAX_OVERS[format]} overs
           </p>}
     </div>
@@ -114,8 +114,8 @@ function QuotaFields({ format, overs, quota, pps, error, onChange }: {
           return (
             <button key={key} type="button" aria-pressed={active}
               onClick={() => onChange(opt.quota)}
-              className={`flex min-h-16 items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-left transition active:scale-[0.99] ${
-                active ? "border-brand bg-brand/5" : "border-line bg-surface hover:border-brand/50"}`}>
+              className={`flex min-h-14 items-center justify-between gap-3 rounded-2xl border-2 px-4 py-2 text-left transition active:scale-[0.99] ${
+                active ? "border-brand bg-brand/10 shadow-[inset_0_0_0_1px_var(--brand)]" : "border-line bg-surface hover:border-brand/50"}`}>
               <span>
                 <span className="score-num block text-2xl font-extrabold tracking-wide text-brand">
                   {opt.pattern.join("-")}
@@ -131,7 +131,7 @@ function QuotaFields({ format, overs, quota, pps, error, onChange }: {
         })}
       </div>
       <button type="button" onClick={() => setAdvanced(!advanced)} aria-expanded={advanced}
-        className="flex min-h-11 w-full items-center justify-center gap-1 text-sm font-bold text-muted transition hover:text-brand">
+        className="flex min-h-9 w-full items-center justify-center gap-1 text-sm font-bold text-muted transition hover:text-brand">
         Advanced / Custom pattern {advanced ? "▲" : "▼"}
       </button>
       {advanced && (
@@ -150,7 +150,7 @@ function QuotaFields({ format, overs, quota, pps, error, onChange }: {
       {error && !advanced && (
         <p role="alert" className="rounded-xl bg-live/10 px-3.5 py-2.5 text-[13px] font-bold text-live">{error}</p>
       )}
-      <p className="text-[12px] leading-relaxed text-muted">
+      <p className="wl-hide-short text-[12px] leading-relaxed text-muted">
         These numbers are maximums, not a fixed order — bowlers can bowl fewer,
         and you can use extra bowlers for 1 over each. The pattern locks once the match starts.
       </p>
@@ -162,16 +162,16 @@ function PlayersPicker({ value, onChange }: { value: number; onChange: (n: numbe
   return (
     <div>
       <span className={labelCls}>Players per side</span>
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-7 gap-2">
         {[5, 6, 7, 8, 9, 10, 11].map((n) => (
           <button key={n} type="button" aria-pressed={value === n} onClick={() => onChange(n)}
-            className={`score-num min-h-10 min-w-12 rounded-xl border-2 px-3 text-base font-extrabold transition active:scale-95 ${
+            className={`score-num min-h-11 w-full rounded-xl border-2 px-1 text-base font-extrabold transition active:scale-95 ${
               value === n ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>
             {n}
           </button>
         ))}
       </div>
-      <p className="mt-2 text-[13px] font-semibold text-muted">
+      <p className="wl-hide-short mt-2 text-[13px] font-semibold text-muted">
         All out at {value - 1} wickets. Short pitch is usually 9 a side, but it varies by place.
       </p>
     </div>
@@ -188,7 +188,7 @@ function StepShell({ step, total, heading, onBack, onNext, nextLabel = "Next",
 }) {
   const topRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    topRef.current?.scrollIntoView({ behavior: "instant" as ScrollBehavior, block: "start" });
+    document.querySelector("main")?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, [step]);
   return (
     <div ref={topRef} className={compact ? "scroll-mt-[4.5rem]" : "scroll-mt-24"}>
@@ -209,10 +209,10 @@ function StepShell({ step, total, heading, onBack, onNext, nextLabel = "Next",
           <h2 className={compact
             ? "mb-2 mt-2 text-lg font-extrabold tracking-tight"
             : "mb-2.5 mt-2.5 text-xl font-extrabold tracking-tight"}>{heading}</h2>
-          <div className="space-y-2.5">{children}</div>
+          <div className="space-y-2">{children}</div>
         </motion.div>
       </AnimatePresence>
-      <div className={`${compact ? "mt-3" : "mt-8"} flex gap-3`}>
+      <div className={`${compact ? "mt-3" : "mt-6"} sticky bottom-0 z-10 -mx-1 flex gap-3 bg-bg/95 px-1 py-2 backdrop-blur`}>
         {onBack && (
           <button type="button" onClick={onBack}
             className={`${compact ? "min-h-12" : "min-h-14"} flex-1 rounded-2xl border-2 border-line bg-surface text-base font-extrabold transition active:scale-[0.98]`}>
@@ -231,7 +231,7 @@ function StepShell({ step, total, heading, onBack, onNext, nextLabel = "Next",
 }
 
 function SectionHeading({ children }: { children: ReactNode }) {
-  return <h3 className="mb-2 text-base font-extrabold tracking-tight">{children}</h3>;
+  return <h3 className="mb-1.5 text-[15px] font-extrabold tracking-tight">{children}</h3>;
 }
 
 /** Step 1, all on one screen: format, overs, bowling pattern, players. */
@@ -245,7 +245,7 @@ function SetupBlock({ format, overs, custom, error, quota, quotaError, pps,
 }) {
   if (part === "bowling") return (
     <section>
-      <SectionHeading>Bowling pattern — how the {plural(overs, "over")} are shared</SectionHeading>
+      <p className="mb-2 text-sm font-semibold text-muted">How the {plural(overs, "over")} are shared between bowlers.</p>
       <QuotaFields format={format} overs={overs} quota={quota} pps={pps} error={quotaError} onChange={onQuota} />
     </section>
   );
@@ -282,12 +282,6 @@ function TeamSquadEditor({ title, fallbackName, name, onName, names, onNames,
     <section className="rounded-3xl border border-line bg-surface p-3">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-base font-extrabold tracking-tight">{title}</h3>
-        {!skipped && (
-          <button type="button" onClick={() => onSkip(true)}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border-2 border-line bg-bg px-3 text-[13px] font-extrabold text-muted transition hover:border-brand hover:text-brand active:scale-95">
-            <SkipForward size={16} /> Skip players
-          </button>
-        )}
       </div>
       <label className="mt-2 block">
         <span className="mb-1 block text-[12px] font-bold text-muted">{title} name</span>
@@ -635,9 +629,9 @@ function CreateInner() {
 
   const compactStep2 = tab === "match" && !tournament && matchStep === 3;
   return (
-    <div className="mx-auto max-w-2xl px-4 py-2">
+    <div className="mx-auto max-w-3xl px-4 py-2">
       {!compactStep2 && (<>
-        <h1 className="text-xl font-extrabold tracking-tight">Start new</h1>
+        <h1 className="text-xl font-extrabold tracking-tight [@media(max-height:700px)]:hidden">Start new</h1>
         
       </>)}
 
@@ -656,7 +650,7 @@ function CreateInner() {
 
       <AnimatePresence mode="wait">
         <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="py-2">
+          exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="py-1.5">
           {tab === "match" && (tournament ? (
             <div className="space-y-5">
               <p className="rounded-xl bg-brand/5 px-4 py-3 font-semibold">
@@ -750,7 +744,7 @@ function CreateInner() {
                           <button key={side} type="button" aria-pressed={tossWinner === side}
                             onClick={() => setTossWinner(side)}
                             className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 p-3 text-lg font-extrabold transition active:scale-[0.98] ${
-                              tossWinner === side ? "border-brand bg-brand/5" : "border-line bg-surface"}`}>
+                              tossWinner === side ? "border-brand bg-brand/10 shadow-[inset_0_0_0_1px_var(--brand)]" : "border-line bg-surface"}`}>
                             {label}
                             {tossWinner === side && (
                               <span className="inline-flex items-center gap-1 text-[12px] font-extrabold uppercase tracking-wide text-brand">
@@ -824,7 +818,7 @@ function CreateInner() {
                         <button key={meta.type} type="button" onClick={() => setTournType(meta.type)}
                           aria-pressed={tournType === meta.type}
                           className={`min-h-12 rounded-2xl border-2 p-2.5 text-left transition active:scale-[0.98] ${
-                            tournType === meta.type ? "border-brand bg-brand/5" : "border-line bg-surface"}`}>
+                            tournType === meta.type ? "border-brand bg-brand/10 shadow-[inset_0_0_0_1px_var(--brand)]" : "border-line bg-surface"}`}>
                           <span className="block text-sm font-extrabold leading-tight">{meta.label}</span>
                           <span className="mt-0.5 block text-[11px] leading-snug text-muted">{meta.desc}</span>
                         </button>

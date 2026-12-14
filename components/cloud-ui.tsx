@@ -28,6 +28,17 @@ export function ImportPrompt() {
   );
 }
 
+export function GoogleG() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" className="shrink-0">
+      <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/>
+      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+      <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/>
+    </svg>
+  );
+}
+
 /** Login modal (Google + Email) reused wherever an action needs an account. */
 export function LoginModal({ title, message, onClose, onDone }: {
   title?: string; message?: string; onClose: () => void; onDone: () => void;
@@ -44,7 +55,7 @@ export function LoginModal({ title, message, onClose, onDone }: {
       onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title ?? "Log in"}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-6 sm:rounded-3xl">
+        className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 sm:max-h-[calc(100dvh-2rem)] sm:rounded-3xl">
         <div className="mb-1 flex items-start justify-between gap-3">
           <h2 className="text-xl font-extrabold">{title ?? "Log in"}</h2>
           <button onClick={onClose} aria-label="Close"
@@ -91,7 +102,7 @@ export function AuthForm({ onDone }: { onDone: () => void }) {
   };
   return (
     <div>
-      <div className="mb-4 grid grid-cols-2 rounded-xl bg-surface2 p-1 text-sm font-bold">
+      <div className="mb-3 grid grid-cols-2 rounded-xl bg-surface2 p-1 text-sm font-bold">
         {(["in", "up"] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)}
             className={`min-h-10 rounded-lg ${tab === t ? "bg-brand text-white" : "text-muted"}`}>
@@ -102,7 +113,7 @@ export function AuthForm({ onDone }: { onDone: () => void }) {
       <label className="mb-3 block text-sm font-bold">Email
         <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
           autoComplete="email" placeholder="you@example.com"
-          className="mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-3 font-normal" />
+          className="mt-1 min-h-11 w-full rounded-xl border border-line bg-surface px-3 font-normal" />
       </label>
       <label className="mb-3 block text-sm font-bold">Password
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
@@ -115,7 +126,7 @@ export function AuthForm({ onDone }: { onDone: () => void }) {
         {busy ? "Please wait..." : tab === "in" ? "Log in" : "Create account"}
       </button>
       <button onClick={async () => { const e = await signInGoogle(); if (e) setMsg(e); }}
-        className={`${btnGhost} mt-3 w-full`}>Continue with Google</button>
+        className={`${btnGhost} mt-2.5 w-full`}><GoogleG /> Continue with Google</button>
       <p className="mt-3 text-xs leading-relaxed text-muted">
         Owner / supervisor has full control and appoints the scorer. Opponent watches
         live read-only. Public link needs no login.
