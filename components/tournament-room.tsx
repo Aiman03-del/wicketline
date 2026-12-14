@@ -7,7 +7,7 @@ import { findTournamentByCode, joinTournament, type PublicTournament } from "@/l
 import { deviceId } from "@/lib/join-code";
 import { pointsTable, plural, quotaSummary } from "@/lib/engine";
 import { EmptyState, fadeUp, inningsLine, LoadingSkeleton, TeamBadge, btnPrimary } from "./ui";
-import { MembersList } from "./join-code";
+import { CopyableCode, MembersList } from "./join-code";
 import { LoginModal } from "./cloud-ui";
 
 const slugFor = (id: string) => id.toLowerCase().replace(/[^a-z0-9-]/g, "");
@@ -82,9 +82,12 @@ export function TournamentRoom({ code }: { code: string }) {
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
       <motion.div {...fadeUp}>
-        <p className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-accent">
-          Tournament room · {code}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-accent">
+            Tournament room
+          </p>
+          <CopyableCode code={code} />
+        </div>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight md:text-4xl">{t.name}</h1>
         <p className="mt-1.5 text-muted">
           {t.format === "short" ? "Short pitch" : "Long pitch"} · {plural(t.overs, "over")} ·{" "}

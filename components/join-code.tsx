@@ -5,7 +5,7 @@ import { Copy, Loader2, Share2, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { ensureTournamentCode, findTournamentByCode, listTournamentMembers, tournamentAccess, type TournamentMember } from "@/lib/cloud";
 import { normalizeJoinCode } from "@/lib/join-code";
-import { btnGhost, btnPrimary } from "./ui";
+import { btnPrimary } from "./ui";
 import { LoginModal } from "./cloud-ui";
 
 /** eFootball-style room entry: "Join tournament" button beside
@@ -124,6 +124,66 @@ function JoinTournamentModal({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** Copy with fallback for older browsers / non-secure contexts. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch { return false; }
+  }
+}
+
+/** Join code with one-click copy: tapping the code itself copies it, and a
+ *  big Copy button sits beside it. No select-and-copy needed. */
+export function CopyableCode({ code, large = false }: { code: string; large?: boolean }) {
+  const [state, setState] = useState<"" | "copied" | "failed">("");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const copy = async () => {
+    const ok = await copyText(code);
+    setState(ok ? "copied" : "failed");
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setState(""), 1500);
+  };
+  const label = state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : "Copy";
+  if (!large) return (
+    <span className="inline-flex items-center gap-2">
+      <button type="button" onClick={copy} aria-label={`Copy join code ${code}`}
+        className="score-num min-h-11 rounded-xl bg-brand px-3.5 text-base font-extrabold tracking-[0.12em] text-white transition hover:brightness-110 active:scale-[0.98]">
+        {code}
+      </button>
+      <button type="button" onClick={copy} aria-live="polite"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink transition hover:border-brand/60 active:scale-[0.98]">
+        <Copy size={16} /> {label}
+      </button>
+    </span>
+  );
+  return (
+    <div className="mt-3 flex items-stretch gap-2.5">
+      <button type="button" onClick={copy} aria-label={`Copy join code ${code}`}
+        className="score-num min-h-16 flex-1 rounded-2xl bg-brand px-3 py-4 text-center text-3xl font-extrabold tracking-[0.12em] text-white transition hover:brightness-110 active:scale-[0.99] sm:text-5xl">
+        {code}
+      </button>
+      <button type="button" onClick={copy} aria-live="polite"
+        className="inline-flex min-h-16 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl border border-brand/40 bg-surface px-2 text-sm font-extrabold text-brand transition hover:border-brand active:scale-[0.98] sm:w-28">
+        <Copy size={20} /> {label}
+      </button>
+    </div>
+  );
+}
+
 export function MembersList({ members }: { members: TournamentMember[] }) {
   if (members.length === 0)
     return <p className="text-sm text-muted">Nobody has joined with the code yet. Share it with your players.</p>;
@@ -188,9 +248,9 @@ export function TournamentCodePanel({ tournamentId }: { tournamentId: string }) 
   );
 
   const copy = async (text: string, label: string) => {
-    try { await navigator.clipboard.writeText(text); setCopied(label); }
-    catch { setCopied("Copy failed — long-press the code"); }
-    setTimeout(() => setCopied(""), 2500);
+    const ok = await copyText(text);
+    setCopied(ok ? label : "Copy failed — tap the code again");
+    setTimeout(() => setCopied(""), 1500);
   };
   const share = async () => {
     const url = `${window.location.origin}/tournament?code=${code}`;
@@ -214,17 +274,16 @@ export function TournamentCodePanel({ tournamentId }: { tournamentId: string }) 
             Share this code with your players. They log in on Wicketline, tap
             Join tournament, enter this code, and join.
           </p>
-          <p className="score-num mt-3 rounded-2xl bg-brand px-4 py-4 text-center text-4xl font-extrabold tracking-[0.14em] text-white sm:text-5xl">
-            {code}
+          <CopyableCode code={code} large />
+          <p className="mt-1.5 text-center text-xs font-semibold text-muted">
+            Tap the code or the Copy button to copy it.
           </p>
-          <div className="mt-3 grid grid-cols-2 gap-2.5">
-            <button onClick={() => copy(code, "code")} className={btnGhost}>
-              {copied === "code" ? "Copied" : <><Copy size={16} /> Copy code</>}
-            </button>
-            <button onClick={share} className={btnPrimary}>
-              <Share2 size={16} /> {copied === "share" ? "Copied" : "Share code"}
-            </button>
-          </div>
+          <button onClick={share} className={`${btnPrimary} mt-3 min-h-14 w-full text-base`}>
+            <Share2 size={16} /> {copied === "share" ? "Copied" : "Share code"}
+          </button>
+          {copied.startsWith("Copy failed") && (
+            <p className="mt-2 text-sm font-bold text-live">{copied}</p>
+          )}
         </>
       ) : err ? (
         <p className="mt-2 text-sm font-bold text-live">
