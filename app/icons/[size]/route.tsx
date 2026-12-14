@@ -1,7 +1,8 @@
 import { ImageResponse } from "next/og";
 
-/** App icons generated from the stumps logo mark (same artwork as
- *  app/icon.svg) so the repo stays text-only and icons always match brand. */
+/** PWA / apple-touch icons generated from Logo A (ChatGPT logo chosen by
+ *  Siam: cream stumps + bails, brass ball, maroon ground) so the repo
+ *  stays text-only and icons always match the brand. */
 export const dynamic = "force-static";
 
 export function generateStaticParams() {
@@ -15,71 +16,43 @@ export async function GET(
   const { size: raw } = await params;
   const maskable = raw.startsWith("maskable");
   const size = maskable ? 512 : Math.min(512, Math.max(48, Number(raw) || 192));
-  // Maskable icons keep the mark inside the central safe zone.
-  const pad = maskable ? size * 0.2 : size * 0.1;
-  const inner = size - pad * 2;
-  const stumpW = inner * 0.085;
-  const stumpH = inner * 0.52;
-  const gap = inner * 0.16;
-  const bailW = gap + stumpW;
+  const u = size / 100; // Logo A viewBox units
+  const scale = maskable ? 0.78 : 0.96; // maskable safe zone
+  const off = (100 - 100 * scale) / 2;
+  const X = (v: number) => (off + v * scale) * u;
+  const S = (v: number) => v * scale * u;
 
-  const stump = (left: number) => (
-    <div
-      style={{
-        position: "absolute",
-        left,
-        top: inner * 0.2,
-        width: stumpW,
-        height: stumpH,
-        borderRadius: stumpW,
-        background: "#d4af5f",
-      }}
-    />
+  const stump = (x: number, y: number, w: number, h: number, rotate: number) => (
+    <div style={{
+      position: "absolute", left: X(x), top: X(y), width: S(w), height: S(h),
+      borderRadius: S(3.6), background: "#fae5c4",
+      transform: `rotate(${rotate}deg)`, transformOrigin: "50% 100%",
+    }} />
   );
-  const bail = (left: number) => (
-    <div
-      style={{
-        position: "absolute",
-        left,
-        top: inner * 0.13,
-        width: bailW,
-        height: stumpW * 0.85,
-        borderRadius: stumpW,
-        background: "#fffaf0",
-      }}
-    />
+  const bail = (x: number, y: number, rotate: number) => (
+    <div style={{
+      position: "absolute", left: X(x), top: X(y), width: S(3.6), height: S(2.7),
+      borderRadius: S(1.2), background: "#fae5c4", transform: `rotate(${rotate}deg)`,
+    }} />
   );
-  const x0 = inner / 2 - gap - stumpW * 1.5;
 
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: size,
-          height: size,
+      <div style={{ width: size, height: size, display: "flex", background: "#5b1220", position: "relative" }}>
+        {bail(27.5, 21.5, -14)}{bail(31.8, 20.4, -14)}{bail(36.1, 19.3, -14)}{bail(40.4, 18.2, -14)}
+        {bail(56, 18.2, 14)}{bail(60.3, 19.3, 14)}{bail(64.6, 20.4, 14)}{bail(68.9, 21.5, 14)}
+        {stump(30.5, 28, 8, 45, -3)}
+        {stump(46, 25, 9, 48, 0)}
+        {stump(61.5, 28, 8, 31, 4)}
+        <div style={{
+          position: "absolute", left: X(67 - 15.5), top: X(60 - 15.5),
+          width: S(31), height: S(31), borderRadius: S(31), background: "#c89444",
           display: "flex",
-          background: "#5b1220",
-          position: "relative",
-        }}
-      >
-        <div style={{ position: "absolute", left: pad, top: pad, width: inner, height: inner, display: "flex" }}>
-          {bail(x0)}
-          {bail(x0 + gap + stumpW)}
-          {stump(x0)}
-          {stump(x0 + gap + stumpW)}
-          {stump(x0 + (gap + stumpW) * 2)}
-          <div
-            style={{
-              position: "absolute",
-              left: inner * 0.08,
-              top: inner * 0.82,
-              width: inner * 0.84,
-              height: stumpW * 0.85,
-              borderRadius: stumpW,
-              background: "#b08d3c",
-            }}
-          />
-        </div>
+        }} />
+        <div style={{
+          position: "absolute", left: X(15), top: X(75.5), width: S(70), height: S(2.6),
+          borderRadius: S(2.6), background: "#fae5c4",
+        }} />
       </div>
     ),
     { width: size, height: size }

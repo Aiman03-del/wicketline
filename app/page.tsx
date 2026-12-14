@@ -5,6 +5,8 @@ import { motion } from "framer-motion";
 import { ArrowRight, Play, Trophy } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { EmptyState, fadeUp, LoadingSkeleton, MatchCard, btnGhost, btnPrimary } from "@/components/ui";
+import { LogoLottie } from "@/components/logo-lottie";
+import { SplashLottie } from "@/components/splash-lottie";
 
 const HOME_TABS = [
   ["live", "Live now"],
@@ -35,7 +37,9 @@ export default function Home() {
 
   return (
     <div className="mx-auto max-w-5xl px-4">
-      <motion.section {...fadeUp} className="py-6 md:py-10">
+      <SplashLottie />
+      <motion.section {...fadeUp} className="flex items-center gap-6 py-6 md:gap-10 md:py-10">
+        <div className="min-w-0 flex-1">
         <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-accent">Long pitch · Short pitch</p>
         <h1 className="mt-2 max-w-2xl text-4xl font-extrabold leading-[1.08] tracking-tight md:text-5xl">
           Every match, live on the scoreboard.
@@ -47,6 +51,13 @@ export default function Home() {
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/create" className={btnPrimary}><Play size={18} /> Start a match</Link>
           <Link href="/create?tab=tournament" className={btnGhost}><Trophy size={17} /> Create tournament</Link>
+        </div>
+        </div>
+        <div className="hidden shrink-0 sm:block">
+          <LogoLottie size={220} />
+        </div>
+        <div className="shrink-0 sm:hidden">
+          <LogoLottie size={104} />
         </div>
       </motion.section>
 

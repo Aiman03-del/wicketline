@@ -42,12 +42,15 @@ swapped cleanly.
 
 ## Phase 2 — supervisor login + public live link (Supabase, free tier)
 
-1. Create a free Supabase project named `wicketline` (region: Singapore/Mumbai
-   is closest to Bangladesh). Free tier: 2 active projects, 500 MB database,
-   50k monthly auth users — far above para-cricket scale. Note: free projects
-   pause after ~1 week of inactivity; open the Supabase dashboard to wake it.
-2. SQL Editor -> run `supabase/schema.sql` once (tables, RLS, scorer-lock and
-   invite RPCs, realtime on matches).
+1. Host project: the existing **`brainiacs`** Supabase project
+   (ap-southeast-1). The free-plan project limit is full, and nothing gets
+   paused — Wicketline lives alongside Brainiacs with every table/RPC
+   `wl_`-prefixed (`wl_matches`, `wl_claim_scorer`, ...) and a shared auth
+   pool, so the two apps never collide. Note: free projects pause after
+   ~1 week of inactivity; open the Supabase dashboard to wake it.
+2. In the **brainiacs** project: SQL Editor -> run `supabase/schema.sql`
+   once (wl_ tables, RLS, scorer-lock and invite RPCs, realtime on
+   `wl_matches`). The script is idempotent and safe to re-run.
 3. Authentication -> Providers: Email on. For instant signup during testing,
    turn OFF "Confirm email". Google: enable and add the Google OAuth client;
    add redirect URLs `https://wicketline.vercel.app` and `http://localhost:3000`.

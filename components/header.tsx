@@ -6,20 +6,12 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CircleUserRound, Home, Menu, Moon, PlusCircle, Sun, Trophy, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { AuthForm } from "./cloud-ui";
+import { LogoMark } from "./logo";
 
 export function Logo() {
   return (
     <span className="flex items-center gap-2.5">
-      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden>
-        <g stroke="#d4af5f" strokeWidth="2.8" strokeLinecap="round">
-          <line x1="11" y1="10" x2="11" y2="22" /><line x1="16" y1="10" x2="16" y2="22" />
-          <line x1="21" y1="10" x2="21" y2="22" />
-        </g>
-        <g stroke="#fffaf0" strokeWidth="2.4" strokeLinecap="round">
-          <line x1="11" y1="8.5" x2="16" y2="8.5" /><line x1="16" y1="8.5" x2="21" y2="8.5" />
-        </g>
-        <line x1="6" y1="25.5" x2="26" y2="25.5" stroke="#b08d3c" strokeWidth="2.4" strokeLinecap="round" />
-      </svg>
+      <LogoMark size={36} />
       <span className="text-[19px] font-extrabold tracking-tight text-[#fffaf0]">Wicket<span className="text-[#d4af5f]">line</span></span>
     </span>
   );

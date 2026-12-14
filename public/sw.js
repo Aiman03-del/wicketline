@@ -4,7 +4,7 @@
  *   so /score?id=... opens offline), then to the cached home page.
  * - Static assets (hashed JS/CSS, icons): cache-first + background refresh.
  * - Versioned cache: old versions are deleted on activate. */
-const VERSION = "wicketline-v6";
+const VERSION = "wicketline-v7";
 const SHELL = [
   "/",
   "/create",
@@ -19,6 +19,8 @@ const SHELL = [
   "/icons/192",
   "/icons/512",
   "/icons/maskable-512",
+  "/lottie/wicketline-logo.json",
+  "/lottie/wicketline-logo-icon.json",
 ];
 
 self.addEventListener("install", (event) => {
