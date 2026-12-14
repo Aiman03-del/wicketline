@@ -61,6 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <Link href="/rules" className="hover:text-brand">Rules</Link>
                 <Link href="/tournaments" className="hover:text-brand">Tournaments</Link>
                 <Link href="/create" className="hover:text-brand">Start match</Link>
+                <a href="https://github.com/Aiman03-del/wicketline-app/releases/latest/download/wicketline.apk" className="hover:text-brand">Download Android App</a>
               </nav>
             </div>
           </footer>
