@@ -31,7 +31,7 @@ function BracketCard({ match, teams, label }: { match?: Match; teams: ReturnType
   const a = teams.find((t) => t.id === match.teamAId); const b = teams.find((t) => t.id === match.teamBId);
   return (
     <Link href={`/match?id=${match.id}`}
-      className="block rounded-2xl border border-line bg-surface p-4 transition hover:border-brand/50">
+      className="block rounded-2xl border border-line bg-surface p-4 hover:border-brand/50">
       <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-muted">{label} · {match.status}</p>
       {[a, b].map((team) => (
         <div key={team?.id} className="flex items-center gap-2.5 py-1">
@@ -114,7 +114,7 @@ function TournamentDetail() {
         <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight md:text-4xl">{t.name}</h1>
         <p className="mt-1.5 text-muted">{t.venue} · Bowling: {quotaSummary(t.format, t.overs, t.quota)}</p>
         {champion && (
-          <motion.p initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }}
             className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-accent/15 px-4 py-2.5 font-extrabold text-accent">
             {"Champion: "}{champion.name}
           </motion.p>
@@ -133,17 +133,16 @@ function TournamentDetail() {
       <div className="mt-3 flex gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1.5" role="tablist">
         {TABS.map(([key, label]) => (
           <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
-            className={`relative min-h-11 flex-1 whitespace-nowrap rounded-xl px-3 text-sm font-bold transition ${tab === key ? "text-white" : "text-muted hover:text-ink"}`}>
-            {tab === key && <motion.span layoutId="tab-pill" className="absolute inset-0 rounded-xl bg-brand"
-              transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+            className={`relative min-h-11 flex-1 whitespace-nowrap rounded-xl px-3 text-sm font-bold ${tab === key ? "text-white" : "text-muted hover:text-ink"}`}>
+            {tab === key && <span className="absolute inset-0 rounded-xl bg-brand" />}
             <span className="relative">{label}</span>
           </button>
         ))}
       </div>
 
       <AnimatePresence mode="wait">
-        <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.22 }} className="py-6">
+        <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="py-6">
           {tab === "fixtures" && (
             matches.length === 0
               ? <EmptyState title="No matches yet" hint="Add the first match — fixtures will appear here."
@@ -178,8 +177,7 @@ function TournamentDetail() {
                           : type === "league-knockout" ? i < Math.min(4, t.teamIds.length) && t.teamIds.length > 4
                           : false);
                         return (
-                          <motion.tr key={row.teamId} layout
-                            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                          <tr key={row.teamId}
                             className={`border-b border-line/60 last:border-0 ${qualifies ? "bg-brand/[0.04]" : ""}`}>
                             <td className="px-2 py-3 font-bold text-muted sm:px-4">{i + 1}</td>
                             <td className="px-1 py-3">
@@ -200,7 +198,7 @@ function TournamentDetail() {
                             <td className="score-num px-2 py-3 text-right font-semibold sm:px-4">
                               {row.nrr >= 0 ? "+" : ""}{row.nrr.toFixed(3)}
                             </td>
-                          </motion.tr>
+                          </tr>
                         );
                       })}
                     </tbody>
@@ -283,8 +281,7 @@ function TournamentDetail() {
               <div className={`mt-5 rounded-2xl border p-5 text-center ${champion ? "border-accent/50 bg-accent/10" : "border-dashed border-line bg-surface"}`}>
                 <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Champion</p>
                 {champion ? (
-                  <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-                    transition={{ type: "spring", stiffness: 260, damping: 18 }} className="mt-2">
+                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-2">
                     <TeamBadge team={champion} size={52} />
                     <p className="mt-2 font-extrabold">{champion.name}</p>
                   </motion.div>

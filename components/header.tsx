@@ -61,25 +61,25 @@ export function Header() {
           <nav className="ml-6 hidden items-center gap-1 md:flex">
             {NAV.map(({ href, label }) => (
               <Link key={href} href={href}
-                className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${pathname === href ? "bg-white/10 text-[#d4af5f]" : "text-[#f3e9d7]/75 hover:text-[#fffaf0]"}`}>
+                className={`rounded-lg px-3 py-2 text-sm font-semibold ${pathname === href ? "bg-white/10 text-[#d4af5f]" : "text-[#f3e9d7]/75 hover:text-[#fffaf0]"}`}>
                 {label}
               </Link>
             ))}
             <span className="relative">
               <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}
-                className="rounded-lg px-3 py-2 text-sm font-semibold text-[#f3e9d7]/75 transition hover:text-[#fffaf0]">
+                className="rounded-lg px-3 py-2 text-sm font-semibold text-[#f3e9d7]/75 hover:text-[#fffaf0]">
                 More
               </button>
               {moreOpen && (
                 <span className="absolute left-0 top-full z-50 mt-1 block w-48 overflow-hidden rounded-2xl border border-line bg-surface py-1.5 shadow-xl">
                   {MORE_LINKS.map(({ href, label }) => (
                     <Link key={href} href={href} onClick={() => setMoreOpen(false)}
-                      className="block px-4 py-2.5 text-sm font-bold text-ink transition hover:bg-surface2">
+                      className="block px-4 py-2.5 text-sm font-bold text-ink hover:bg-surface2">
                       {label}
                     </Link>
                   ))}
                   <button type="button" onClick={() => { setMoreOpen(false); setSettingsOpen(true); }}
-                    className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-bold text-ink transition hover:bg-surface2">
+                    className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm font-bold text-ink hover:bg-surface2">
                     <Settings size={16} /> Settings
                   </button>
                 </span>
@@ -88,15 +88,15 @@ export function Header() {
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <button onClick={() => setSettingsOpen(true)} aria-label="Settings"
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#f3e9d7]/30 text-[#fffaf0] transition hover:bg-white/10">
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#f3e9d7]/30 text-[#fffaf0] hover:bg-white/10">
               <Settings size={18} />
             </button>
             <button onClick={() => setLoginOpen(true)} aria-label="Login"
-              className="flex min-h-10 items-center gap-1.5 rounded-xl border border-[#f3e9d7]/30 px-2.5 text-sm font-bold text-[#fffaf0] transition hover:bg-white/10 sm:px-3">
+              className="flex min-h-10 items-center gap-1.5 rounded-xl border border-[#f3e9d7]/30 px-2.5 text-sm font-bold text-[#fffaf0] hover:bg-white/10 sm:px-3">
               <CircleUserRound size={18} /> <span className="hidden max-w-28 truncate sm:inline">{user ? user.name : "Login"}</span>
             </button>
             <button onClick={toggleTheme} aria-label="Dark / light mode"
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#f3e9d7]/30 text-[#fffaf0] transition hover:bg-white/10">
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#f3e9d7]/30 text-[#fffaf0] hover:bg-white/10">
               {dark ? <Sun size={18} /> : <Moon size={18} />}
             </button>
           </div>
@@ -110,12 +110,12 @@ export function Header() {
             onClick={(e) => e.stopPropagation()}>
             {MORE_LINKS.map(({ href, label }) => (
               <Link key={href} href={href} onClick={() => setMoreOpen(false)}
-                className="flex min-h-12 items-center px-5 text-[15px] font-extrabold text-ink transition hover:bg-surface2">
+                className="flex min-h-12 items-center px-5 text-[15px] font-extrabold text-ink hover:bg-surface2">
                 {label}
               </Link>
             ))}
             <button type="button" onClick={() => { setMoreOpen(false); setSettingsOpen(true); }}
-              className="flex min-h-12 w-full items-center gap-2 px-5 text-left text-[15px] font-extrabold text-ink transition hover:bg-surface2">
+              className="flex min-h-12 w-full items-center gap-2 px-5 text-left text-[15px] font-extrabold text-ink hover:bg-surface2">
               <Settings size={18} /> Settings
             </button>
           </div>
@@ -145,9 +145,9 @@ export function Header() {
             exit={{ opacity: 0, transition: { duration: 0.12 } }}
             onClick={() => setLoginOpen(false)}>
             <motion.div role="dialog" aria-label="About login"
-              initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 40, opacity: 0, transition: { duration: 0.12 } }}
-              transition={{ type: "spring", stiffness: 320, damping: 30 }}
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: { duration: 0.12 } }}
+              transition={{ duration: 0.15 }}
               className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface p-5 sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl"
               onClick={(e) => e.stopPropagation()}>
               <div className="mb-1 flex items-start justify-between">

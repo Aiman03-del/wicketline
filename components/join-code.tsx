@@ -101,7 +101,7 @@ function JoinTournamentModal({ onClose }: { onClose: () => void }) {
             Join tournament
           </h2>
           <button type="button" onClick={onClose} aria-label="Close"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface2 text-muted transition hover:text-ink">
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface2 text-muted hover:text-ink">
             <X size={18} />
           </button>
         </div>
@@ -161,11 +161,11 @@ export function CopyableCode({ code, large = false }: { code: string; large?: bo
   if (!large) return (
     <span className="inline-flex items-center gap-2">
       <button type="button" onClick={copy} aria-label={`Copy join code ${code}`}
-        className="score-num min-h-11 rounded-xl bg-brand px-3.5 text-base font-extrabold tracking-[0.12em] text-white transition hover:brightness-110 active:scale-[0.98]">
+        className="score-num min-h-11 rounded-xl bg-brand px-3.5 text-base font-extrabold tracking-[0.12em] text-white transition-opacity active:opacity-80">
         {code}
       </button>
       <button type="button" onClick={copy} aria-live="polite"
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink transition hover:border-brand/60 active:scale-[0.98]">
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:border-brand/60 active:opacity-80">
         <Copy size={16} /> {label}
       </button>
     </span>
@@ -173,11 +173,11 @@ export function CopyableCode({ code, large = false }: { code: string; large?: bo
   return (
     <div className="mt-3 flex items-stretch gap-2.5">
       <button type="button" onClick={copy} aria-label={`Copy join code ${code}`}
-        className="score-num min-h-16 flex-1 rounded-2xl bg-brand px-3 py-4 text-center text-3xl font-extrabold tracking-[0.12em] text-white transition hover:brightness-110 active:scale-[0.99] sm:text-5xl">
+        className="score-num min-h-16 flex-1 rounded-2xl bg-brand px-3 py-4 text-center text-3xl font-extrabold tracking-[0.12em] text-white transition-opacity active:opacity-80 sm:text-5xl">
         {code}
       </button>
       <button type="button" onClick={copy} aria-live="polite"
-        className="inline-flex min-h-16 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl border border-brand/40 bg-surface px-2 text-sm font-extrabold text-brand transition hover:border-brand active:scale-[0.98] sm:w-28">
+        className="inline-flex min-h-16 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl border border-brand/40 bg-surface px-2 text-sm font-extrabold text-brand hover:border-brand active:opacity-80 sm:w-28">
         <Copy size={20} /> {label}
       </button>
     </div>

@@ -46,8 +46,7 @@ export default function Rules() {
         {SECTIONS.map(([t], i) => (
           <button key={t} type="button" role="tab" aria-selected={active === i} onClick={() => setActive(i)}
             className={`relative min-h-11 rounded-xl px-1 text-[11px] font-extrabold leading-tight transition sm:text-sm ${active === i ? "text-white" : "text-muted"}`}>
-            {active === i && <motion.span layoutId="rules-pill" className="absolute inset-0 rounded-xl bg-brand"
-              transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+            {active === i && <span className="absolute inset-0 rounded-xl bg-brand" />}
             <span className="relative">{t.split(" — ")[0]}</span>
           </button>
         ))}

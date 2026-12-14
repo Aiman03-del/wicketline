@@ -32,9 +32,9 @@ export default function Tournaments() {
             const champ = champId ? data.teams.find((x) => x.id === champId) : undefined;
             const liveCount = ms.filter((m) => m.status === "live").length;
             return (
-              <motion.div key={t.id} {...fadeUp} transition={{ ...fadeUp.transition, delay: i * 0.05 }} className="flex flex-col gap-2">
+              <motion.div key={t.id} {...fadeUp} className="flex flex-col gap-2">
                 <Link href={`/tournament?id=${t.id}`}
-                  className="block rounded-2xl border border-line bg-surface p-5 transition hover:border-brand/50 hover:shadow-md">
+                  className="block rounded-2xl border border-line bg-surface p-5 hover:border-brand/50">
                   <div className="flex items-start justify-between gap-3">
                     <h2 className="text-lg font-extrabold leading-snug">{t.name}</h2>
                     <span className="shrink-0 rounded-full bg-surface2 px-2.5 py-1 text-[11px] font-bold">

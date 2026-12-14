@@ -28,7 +28,7 @@ export function DeleteButton({ kind, id, name, onDeleted, className }: {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}
-        className={className ?? "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-live/50 bg-surface px-4 text-sm font-bold text-live transition hover:border-live active:scale-[0.98]"}>
+        className={className ?? "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-live/50 bg-surface px-4 text-sm font-bold text-live hover:border-live active:opacity-80"}>
         <Trash2 size={16} /> {label}
       </button>
       {open && (

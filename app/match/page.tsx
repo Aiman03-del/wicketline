@@ -83,7 +83,7 @@ function MatchCentre() {
         )}
       </motion.div>
 
-      <motion.section {...fadeUp} transition={{ ...fadeUp.transition, delay: 0.05 }}
+      <motion.section {...fadeUp}
         className="mt-6 rounded-2xl border border-line bg-surface p-5 md:p-7">
         {[teamA, teamB].map((team) => {
           const inn = match.innings.find((i) => i.battingTeamId === team?.id);
@@ -168,8 +168,7 @@ function MatchCentre() {
             {match.innings.map((inn, i) => (
               <button key={i} onClick={() => setInnTab(i)}
                 className={`relative min-h-11 flex-1 rounded-xl px-3 text-sm font-bold ${innTab === i ? "text-white" : "text-muted"}`}>
-                {innTab === i && <motion.span layoutId="inn-pill" className="absolute inset-0 rounded-xl bg-brand"
-                  transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                {innTab === i && <span className="absolute inset-0 rounded-xl bg-brand" />}
                 <span className="relative">
                   {data.teams.find((t) => t.id === inn.battingTeamId)?.short} innings · {summarise(inn).runs}/{summarise(inn).wickets}
                 </span>
@@ -178,8 +177,8 @@ function MatchCentre() {
           </div>
 
           <AnimatePresence mode="wait">
-            <motion.div key={innTab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="space-y-5">
+            <motion.div key={innTab} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="space-y-5">
               <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
                 <h2 className="border-b border-line px-4 py-3 font-extrabold">{batTeam?.name} — Batting</h2>
                 <table className="w-full min-w-[520px] text-sm">
@@ -260,9 +259,7 @@ function MatchCentre() {
                     {perOver.map((runs, i) => (
                       <div key={i} className="flex w-8 shrink-0 flex-col items-center gap-1">
                         <span className="score-num text-[11px] font-bold">{runs}</span>
-                        <motion.div initial={{ height: 0 }} animate={{ height: Math.max(4, (runs / maxOver) * 72) }}
-                          transition={{ delay: i * 0.03, duration: 0.35 }}
-                          className="w-full rounded-t-md bg-brand/80" />
+                        <div style={{ height: Math.max(4, (runs / maxOver) * 72) }} className="w-full rounded-t-md bg-brand/80" />
                         <span className="text-[10px] text-muted">{i + 1}</span>
                       </div>
                     ))}

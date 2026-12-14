@@ -160,7 +160,7 @@ export function TournamentRoom({ code }: { code: string }) {
               const a = teamName(m.teamAId); const b = teamName(m.teamBId);
               return (
                 <Link key={m.id} href={`/live?m=${slugFor(m.id)}`}
-                  className="block rounded-2xl border border-line bg-surface p-4 transition hover:border-brand/50 hover:shadow-md">
+                  className="block rounded-2xl border border-line bg-surface p-4 hover:border-brand/50">
                   <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-muted">
                     {m.name} · {m.status === "live" ? <span className="text-live">Live now</span> : m.status}
                   </p>

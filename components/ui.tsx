@@ -5,9 +5,9 @@ import { plural, summarise } from "@/lib/engine";
 import type { Match, Team } from "@/lib/types";
 
 export const fadeUp = {
-  initial: { opacity: 0, y: 14 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const },
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  transition: { duration: 0.15 },
 };
 
 export function TeamBadge({ team, size = 40 }: { team?: Team; size?: number }) {
@@ -23,7 +23,6 @@ export function TeamBadge({ team, size = 40 }: { team?: Team; size?: number }) {
 export function LiveDot() {
   return (
     <span className="relative inline-flex h-2 w-2">
-      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-live opacity-60" />
       <span className="relative inline-flex h-2 w-2 rounded-full bg-live" />
     </span>
   );
@@ -35,12 +34,11 @@ export function BallChip({ label, freeHit }: { label: string; freeHit?: boolean 
   const cls = isW ? "bg-live text-white" : is4 ? "bg-brand text-white"
     : is6 ? "bg-brand text-white" : "bg-surface2 text-ink border border-line";
   return (
-    <motion.span initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-      transition={{ type: "spring", stiffness: 500, damping: 22 }}
+    <span
       title={freeHit ? "Free hit" : undefined}
       className={`score-num inline-flex h-8 min-w-8 items-center justify-center rounded-full px-1.5 text-[13px] font-bold ${cls} ${freeHit ? "ring-2 ring-accent ring-offset-1 ring-offset-bg" : ""}`}>
       {label}
-    </motion.span>
+    </span>
   );
 }
 
@@ -70,9 +68,9 @@ export function MatchCard({ match, teams, index = 0 }: { match: Match; teams: Te
   const liveSummary = match.status === "live" && liveInn ? summarise(liveInn) : null;
   const target = innings.length === 2 ? summarise(innings[0]).runs + 1 : undefined;
   return (
-    <motion.div {...fadeUp} transition={{ ...fadeUp.transition, delay: Math.min(index * 0.05, 0.3) }}>
+    <motion.div {...fadeUp}>
       <Link href={`/match?id=${match.id}`}
-        className="block rounded-2xl border border-line bg-surface p-4 shadow-[0_1px_0_rgba(0,0,0,0.04)] transition hover:border-brand/50 hover:shadow-md">
+        className="block rounded-2xl border border-line bg-surface p-4 shadow-[0_1px_0_rgba(0,0,0,0.04)] hover:border-brand/50">
         <div className="mb-3 flex items-center justify-between gap-2 text-[12px] font-medium text-muted">
           <span className="truncate">
             {match.stage !== "league" && match.stage !== "friendly"
@@ -133,9 +131,9 @@ export function LoadingSkeleton() {
 }
 
 export const btnPrimary =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-[15px] font-bold text-white transition hover:brightness-110 active:scale-[0.98] disabled:opacity-40";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-[15px] font-bold text-white transition-opacity active:opacity-80 disabled:opacity-40";
 export const btnGhost =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-semibold transition hover:border-brand/60 active:scale-[0.98] disabled:opacity-40";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-semibold hover:border-brand/60 active:opacity-80 disabled:opacity-40";
 export const inputCls =
   "min-h-12 w-full rounded-xl border border-line bg-surface px-3.5 text-[15px] text-ink placeholder:text-muted";
 export const labelCls = "mb-1.5 block text-[13px] font-bold text-muted";

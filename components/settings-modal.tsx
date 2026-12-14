@@ -46,9 +46,9 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
           exit={{ opacity: 0, transition: { duration: 0.12 } }}
           onClick={onClose}>
           <motion.div role="dialog" aria-label="Settings"
-            initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 40, opacity: 0, transition: { duration: 0.12 } }}
-            transition={{ type: "spring", stiffness: 320, damping: 30 }}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.12 } }}
+            transition={{ duration: 0.15 }}
             className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface p-5 sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}>
             <div className="mb-1 flex items-start justify-between">

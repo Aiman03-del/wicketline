@@ -59,7 +59,7 @@ export function LoginModal({ title, message, onClose, onDone }: {
         <div className="mb-1 flex items-start justify-between gap-3">
           <h2 className="text-xl font-extrabold">{title ?? "Log in"}</h2>
           <button onClick={onClose} aria-label="Close"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface2 text-muted transition hover:text-ink">
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface2 text-muted hover:text-ink">
             <X size={18} /></button>
         </div>
         {message && <p className="mb-3 text-sm leading-relaxed text-muted">{message}</p>}

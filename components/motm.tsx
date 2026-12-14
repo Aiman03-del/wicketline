@@ -57,7 +57,7 @@ export function ManOfMatchCard({ match, teams, onOverride, autoOpen = false }: {
         )}
       </p>
       <button type="button" onClick={() => setModalOpen(true)}
-        className="mt-3 min-h-11 rounded-xl bg-brand px-4 text-sm font-extrabold text-white active:scale-[0.98]">
+        className="mt-3 min-h-11 rounded-xl bg-brand px-4 text-sm font-extrabold text-white active:opacity-80">
         View award
       </button>
       {overridden && (
@@ -121,7 +121,7 @@ export function ManOfMatchCard({ match, teams, onOverride, autoOpen = false }: {
             {candidates.map((c) => (
               <button key={c.playerId} type="button"
                 onClick={() => { onOverride?.(c.playerId === automatic.playerId ? undefined : c.playerId); setChanging(false); }}
-                className={`flex min-h-12 items-center justify-between gap-3 rounded-xl border px-3.5 text-left text-sm font-bold transition active:scale-[0.99] ${
+                className={`flex min-h-12 items-center justify-between gap-3 rounded-xl border px-3.5 text-left text-sm font-bold transition-opacity active:opacity-80 ${
                   c.playerId === winner.playerId ? "border-accent bg-accent/10" : "border-line bg-bg"}`}>
                 <span className="min-w-0 truncate">{c.name}
                   <span className="block truncate text-[12px] font-medium text-muted">{c.teamName} · {c.figures}</span>
@@ -132,7 +132,7 @@ export function ManOfMatchCard({ match, teams, onOverride, autoOpen = false }: {
             {squadPlayers.filter((p) => !candidates.some((c) => c.playerId === p.id)).map((p) => (
               <button key={p.id} type="button"
                 onClick={() => { onOverride?.(p.id); setChanging(false); }}
-                className={`flex min-h-12 items-center justify-between gap-3 rounded-xl border px-3.5 text-left text-sm font-bold transition active:scale-[0.99] ${
+                className={`flex min-h-12 items-center justify-between gap-3 rounded-xl border px-3.5 text-left text-sm font-bold transition-opacity active:opacity-80 ${
                   p.id === winner.playerId ? "border-accent bg-accent/10" : "border-line bg-bg"}`}>
                 <span className="min-w-0 truncate">{p.name}
                   <span className="block truncate text-[12px] font-medium text-muted">{p.teamName}</span>
@@ -189,11 +189,11 @@ export function ManOfMatchCard({ match, teams, onOverride, autoOpen = false }: {
               {runnersUp[0] ? <> · next best {runnersUp[0].points}</> : null}
             </p>
             <button type="button" onClick={() => setModalOpen(false)}
-              className="mt-5 min-h-13 w-full rounded-xl bg-[#f3e9d7] py-3.5 font-extrabold text-[#5b1220] active:scale-[0.98]">
+              className="mt-5 min-h-13 w-full rounded-xl bg-[#f3e9d7] py-3.5 font-extrabold text-[#5b1220] active:opacity-80">
               View scorecard
             </button>
             <button type="button" onClick={() => setModalOpen(false)}
-              className="mt-2.5 min-h-12 w-full rounded-xl border border-white/30 font-extrabold active:scale-[0.98]">
+              className="mt-2.5 min-h-12 w-full rounded-xl border border-white/30 font-extrabold active:opacity-80">
               Close
             </button>
           </div>

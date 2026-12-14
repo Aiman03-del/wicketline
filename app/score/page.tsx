@@ -297,7 +297,7 @@ function Scorer() {
               {[teamA, teamB].map((team) => (
                 <button key={team.id}
                   onClick={() => { setBattingChoiceId(team.id); setOpeners(null); setError(null); }}
-                  className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border-2 p-3 font-extrabold transition active:scale-[0.98] ${
+                  className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border-2 p-3 font-extrabold transition-opacity active:opacity-80 ${
                     batting.id === team.id ? "border-brand bg-brand/5" : "border-line bg-surface"}`}>
                   <TeamBadge team={team} size={40} />{team.name}
                 </button>
@@ -322,7 +322,7 @@ function Scorer() {
         </button>
         {needsSecondInnings && inn && inn.balls.length > 0 && (
           <button onClick={undo}
-            className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-brand/50 bg-surface text-base font-extrabold text-brand transition active:scale-[0.98]">
+            className="mt-3 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-brand/50 bg-surface text-base font-extrabold text-brand transition-opacity active:opacity-80">
             <Undo2 size={19} /> Undo last ball of first innings
           </button>
         )}
@@ -421,7 +421,7 @@ function Scorer() {
       </AnimatePresence>
       <AnimatePresence>
         {undone && (
-          <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: 0.12 }}
             className="fixed bottom-24 left-1/2 z-[60] -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-sm font-extrabold text-bg shadow-lg">
             Undone
@@ -493,7 +493,7 @@ function Scorer() {
       {!inn.completed && (
         <div className="mt-3 grid grid-cols-2 gap-2.5">
           <button onClick={undo} disabled={inn.balls.length === 0} aria-label="Undo last ball"
-            className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-brand/50 bg-surface text-base font-extrabold text-brand transition hover:border-brand active:scale-[0.98] disabled:opacity-40">
+            className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-brand/50 bg-surface text-base font-extrabold text-brand hover:border-brand active:opacity-80 disabled:opacity-40">
             <Undo2 size={19} /> Undo last ball
             {inn.balls.length > 0 && (
               <span className="score-num rounded-full bg-surface2 px-2 py-0.5 text-[12px] font-extrabold">
@@ -509,7 +509,7 @@ function Scorer() {
               [ni.strikerId, ni.nonStrikerId] = [ni.nonStrikerId, ni.strikerId];
               saveMatch(next);
             }}
-            className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-brand/50 bg-surface text-base font-extrabold text-brand transition hover:border-brand active:scale-[0.98] disabled:opacity-40">
+            className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 border-brand/50 bg-surface text-base font-extrabold text-brand hover:border-brand active:opacity-80 disabled:opacity-40">
             <ArrowLeftRight size={19} /> Swap striker
           </button>
         </div>
@@ -529,7 +529,7 @@ function Scorer() {
                 if (ni.awaitingBatter === "striker") ni.strikerId = p.id; else ni.nonStrikerId = p.id;
                 ni.awaitingBatter = null; saveMatch(next);
               }}
-                className="flex min-h-14 items-center justify-between rounded-xl border border-line bg-bg px-4 text-left font-bold transition hover:border-brand active:scale-[0.99]">
+                className="flex min-h-14 items-center justify-between rounded-xl border border-line bg-bg px-4 text-left font-bold hover:border-brand active:opacity-80">
                 {playerLabel(batTeam, p.id)}
               </button>
             ))}
@@ -545,7 +545,7 @@ function Scorer() {
                     if (ni.awaitingBatter === "striker") ni.strikerId = p.id; else ni.nonStrikerId = p.id;
                     ni.awaitingBatter = null; saveMatch(next);
                   }}
-                    className="flex min-h-14 items-center justify-between rounded-xl border border-dashed border-line bg-bg px-4 text-left font-bold transition hover:border-brand active:scale-[0.99]">
+                    className="flex min-h-14 items-center justify-between rounded-xl border border-dashed border-line bg-bg px-4 text-left font-bold hover:border-brand active:opacity-80">
                     {playerLabel(batTeam, p.id)}
                   </button>
                 ))}
@@ -610,7 +610,7 @@ function Scorer() {
                   const ni = next.innings[next.innings.length - 1];
                   ni.currentBowlerId = p.id; ni.awaitingBowler = false; saveMatch(next);
                 }}
-                  className={`flex min-h-14 items-center justify-between gap-3 rounded-xl border bg-bg px-4 text-left font-bold transition hover:border-brand active:scale-[0.99] ${
+                  className={`flex min-h-14 items-center justify-between gap-3 rounded-xl border bg-bg px-4 text-left font-bold hover:border-brand active:opacity-80 ${
                     isExtra(bowlTeam, p.id) ? "border-dashed border-line" : "border-line"}`}>
                   <span>{playerLabel(bowlTeam, p.id)}
                     {card && <span className="score-num block text-[12px] font-medium text-muted">
@@ -714,14 +714,14 @@ function Scorer() {
             {[0, 1, 2, 3].map((runs) => (
               <button key={runs}
                 onClick={() => deliver({ runs, extraType: extraMode ?? undefined })}
-                className="score-num flex min-h-16 items-center justify-center rounded-2xl border-2 border-line bg-surface text-3xl font-extrabold text-brand transition hover:border-brand/60 active:scale-95">
+                className="score-num flex min-h-16 items-center justify-center rounded-2xl border-2 border-line bg-surface text-3xl font-extrabold text-brand hover:border-brand/60 active:opacity-80">
                 {runs}
               </button>
             ))}
             {[4, 6].map((runs) => (
               <button key={runs}
                 onClick={() => deliver({ runs, extraType: extraMode ?? undefined })}
-                className="flex min-h-16 flex-col items-center justify-center rounded-2xl bg-brand text-white transition active:scale-95">
+                className="flex min-h-16 flex-col items-center justify-center rounded-2xl bg-brand text-white transition-opacity active:opacity-80">
                 <span className="score-num text-3xl font-extrabold">{runs}</span>
                 {runs === 6 && match.format === "short" && !extraMode && (
                   <span className="text-[10px] font-extrabold uppercase">6 = OUT!</span>
@@ -731,21 +731,21 @@ function Scorer() {
             {([["wide", "WD"], ["noball", "NB"]] as [ExtraType, string][]).map(([type, label]) => (
               <button key={type}
                 onClick={() => setExtraMode(extraMode === type ? null : type)}
-                className={`min-h-16 rounded-2xl border-2 text-xl font-extrabold transition active:scale-95 ${
+                className={`min-h-16 rounded-2xl border-2 text-xl font-extrabold transition-opacity active:opacity-80 ${
                   extraMode === type ? "border-accent bg-accent text-white" : "border-line bg-surface text-brand hover:border-accent/70"}`}>
                 {label}
               </button>
             ))}
           </div>
           <button onClick={() => setWicketOpen(true)} disabled={!!extraMode}
-            className="mt-2 min-h-14 w-full rounded-2xl bg-live text-2xl font-extrabold uppercase tracking-wide text-white transition active:scale-[0.98] disabled:opacity-40">
+            className="mt-2 min-h-14 w-full rounded-2xl bg-live text-2xl font-extrabold uppercase tracking-wide text-white transition-opacity active:opacity-80 disabled:opacity-40">
             Wicket
           </button>
           <div className="mt-2.5 grid grid-cols-3 gap-2.5">
             {([["bye", "Bye"], ["legbye", "Leg bye"]] as [ExtraType, string][]).map(([type, label]) => (
               <button key={type}
                 onClick={() => setExtraMode(extraMode === type ? null : type)}
-                className={`min-h-12 rounded-xl border-2 text-sm font-extrabold transition active:scale-95 ${
+                className={`min-h-12 rounded-xl border-2 text-sm font-extrabold transition-opacity active:opacity-80 ${
                   extraMode === type ? "border-accent bg-accent text-white" : "border-line bg-surface hover:border-accent/70"}`}>
                 {label}
               </button>
@@ -764,9 +764,9 @@ function Scorer() {
             exit={{ opacity: 0, transition: { duration: 0.01 } }}
             onClick={() => { setWicketOpen(false); setPendingFielder(null); }}>
             <motion.div role="dialog" aria-label="How was the batter out"
-              initial={{ y: 60 }} animate={{ y: 0 }}
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }}
               exit={{ opacity: 0, transition: { duration: 0.01 } }}
-              transition={{ type: "spring", stiffness: 340, damping: 32 }}
+              transition={{ duration: 0.15 }}
               className="max-h-[calc(100dvh-1rem)] w-full max-w-md overflow-y-auto rounded-t-2xl bg-surface p-4 sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl"
               onClick={(e) => e.stopPropagation()}>
               <div className="mb-3 flex items-center justify-between">
@@ -788,7 +788,7 @@ function Scorer() {
                   <button onClick={() => deliver(pendingFielder === "runout"
                       ? { runs: runOutRuns, wicketType: "runout", outBatter: runOutWho }
                       : { runs: 0, wicketType: pendingFielder })}
-                    className="mt-3 min-h-14 w-full rounded-xl bg-live text-lg font-extrabold text-white active:scale-[0.98]">
+                    className="mt-3 min-h-14 w-full rounded-xl bg-live text-lg font-extrabold text-white active:opacity-80">
                     Skip — no fielder
                   </button>
                   <div className="mt-3 flex flex-wrap gap-2">
@@ -797,7 +797,7 @@ function Scorer() {
                         onClick={() => deliver(pendingFielder === "runout"
                           ? { runs: runOutRuns, wicketType: "runout", outBatter: runOutWho, fielderId: pl.id, fielder: playerName(bowlTeam, pl.id) }
                           : { runs: 0, wicketType: pendingFielder, fielderId: pl.id, fielder: playerName(bowlTeam, pl.id) })}
-                        className="min-h-12 rounded-full border-2 border-line bg-bg px-4 text-sm font-bold transition hover:border-live active:scale-95">
+                        className="min-h-12 rounded-full border-2 border-line bg-bg px-4 text-sm font-bold hover:border-live active:opacity-80">
                         {playerLabel(bowlTeam, pl.id)}
                       </button>
                     ))}
@@ -811,7 +811,7 @@ function Scorer() {
                     onClick={() => (type === "caught" || type === "stumped")
                       ? setPendingFielder(type)
                       : deliver({ runs: 0, wicketType: type })}
-                    className="min-h-14 rounded-xl border-2 border-line bg-bg font-extrabold transition hover:border-live active:scale-95 disabled:opacity-40">
+                    className="min-h-14 rounded-xl border-2 border-line bg-bg font-extrabold hover:border-live active:opacity-80 disabled:opacity-40">
                     {label}
                   </button>
                 ))}
@@ -837,7 +837,7 @@ function Scorer() {
                   ))}
                 </div>
                 <button onClick={() => setPendingFielder("runout")}
-                  className="mt-3 min-h-13 w-full rounded-xl bg-live py-3.5 font-extrabold text-white active:scale-[0.98]">
+                  className="mt-3 min-h-13 w-full rounded-xl bg-live py-3.5 font-extrabold text-white active:opacity-80">
                   Run out
                 </button>
               </div>

@@ -47,3 +47,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand) !importan
 }
 
 @media (max-height: 700px) { .wl-hide-short { display: none !important; } }
+
+/* Calm press feel: no tap flash, no decorative button motion. */
+button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }

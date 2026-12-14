@@ -25,7 +25,7 @@ function FormatPicker({ value, onChange }: { value: Format; onChange: (f: Format
         ["long", "Long pitch", "International rules · free hit"],
       ] as [Format, string, string][]).map(([f, title, desc]) => (
         <button key={f} type="button" onClick={() => onChange(f)}
-          className={`min-h-14 rounded-2xl border-2 p-2.5 text-left transition active:scale-[0.98] ${
+          className={`min-h-14 rounded-2xl border-2 p-2.5 text-left transition-opacity active:opacity-80 ${
             value === f ? "border-brand bg-brand/10 shadow-[inset_0_0_0_1px_var(--brand)]" : "border-line bg-surface"}`}>
           <span className="block text-base font-extrabold">{title}</span>
           <span className="mt-1 block text-[13px] leading-snug text-muted">{desc}</span>
@@ -45,7 +45,7 @@ function OversPicker({ format, value, custom, error, onPreset, onCustom }: {
       <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
         {overPresets(format).map((o) => (
           <button key={o} type="button" onClick={() => onPreset(o)}
-            className={`score-num min-h-11 w-full rounded-xl border-2 px-1 text-base font-extrabold transition active:scale-95 ${
+            className={`score-num min-h-11 w-full rounded-xl border-2 px-1 text-base font-extrabold transition-opacity active:opacity-80 ${
               !customActive && value === o ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>
             {o}
           </button>
@@ -75,10 +75,10 @@ function Stepper({ label, value, onChange, min = 0, max = 20 }: {
       <span className="text-sm font-bold">{label}</span>
       <span className="flex items-center gap-2">
         <button type="button" aria-label={`${label} decrease`} onClick={() => onChange(Math.max(min, value - 1))}
-          className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface2 text-lg font-extrabold active:scale-95">−</button>
+          className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface2 text-lg font-extrabold active:opacity-80">−</button>
         <span className="score-num w-8 text-center text-lg font-extrabold">{value}</span>
         <button type="button" aria-label={`${label} increase`} onClick={() => onChange(Math.min(max, value + 1))}
-          className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface2 text-lg font-extrabold active:scale-95">+</button>
+          className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface2 text-lg font-extrabold active:opacity-80">+</button>
       </span>
     </div>
   );
@@ -114,7 +114,7 @@ function QuotaFields({ format, overs, quota, pps, error, onChange }: {
           return (
             <button key={key} type="button" aria-pressed={active}
               onClick={() => onChange(opt.quota)}
-              className={`flex min-h-14 items-center justify-between gap-3 rounded-2xl border-2 px-4 py-2 text-left transition active:scale-[0.99] ${
+              className={`flex min-h-14 items-center justify-between gap-3 rounded-2xl border-2 px-4 py-2 text-left transition-opacity active:opacity-80 ${
                 active ? "border-brand bg-brand/10 shadow-[inset_0_0_0_1px_var(--brand)]" : "border-line bg-surface hover:border-brand/50"}`}>
               <span>
                 <span className="score-num block text-2xl font-extrabold tracking-wide text-brand">
@@ -131,7 +131,7 @@ function QuotaFields({ format, overs, quota, pps, error, onChange }: {
         })}
       </div>
       <button type="button" onClick={() => setAdvanced(!advanced)} aria-expanded={advanced}
-        className="flex min-h-9 w-full items-center justify-center gap-1 text-sm font-bold text-muted transition hover:text-brand">
+        className="flex min-h-9 w-full items-center justify-center gap-1 text-sm font-bold text-muted hover:text-brand">
         Advanced / Custom pattern {advanced ? "▲" : "▼"}
       </button>
       {advanced && (
@@ -165,7 +165,7 @@ function PlayersPicker({ value, onChange }: { value: number; onChange: (n: numbe
       <div className="grid grid-cols-7 gap-2">
         {[5, 6, 7, 8, 9, 10, 11].map((n) => (
           <button key={n} type="button" aria-pressed={value === n} onClick={() => onChange(n)}
-            className={`score-num min-h-11 w-full rounded-xl border-2 px-1 text-base font-extrabold transition active:scale-95 ${
+            className={`score-num min-h-11 w-full rounded-xl border-2 px-1 text-base font-extrabold transition-opacity active:opacity-80 ${
               value === n ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>
             {n}
           </button>
@@ -204,8 +204,8 @@ function StepShell({ step, total, heading, onBack, onNext, nextLabel = "Next",
         </div>
       </div>
       <AnimatePresence mode="wait">
-        <motion.div key={step} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.18 }}>
+        <motion.div key={step} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
           <h2 className={compact
             ? "mb-2 mt-2 text-lg font-extrabold tracking-tight"
             : "mb-2.5 mt-2.5 text-xl font-extrabold tracking-tight"}>{heading}</h2>
@@ -215,7 +215,7 @@ function StepShell({ step, total, heading, onBack, onNext, nextLabel = "Next",
       <div className={`${compact ? "mt-3" : "mt-6"} sticky bottom-0 z-10 -mx-1 flex gap-3 bg-bg/95 px-1 py-2 backdrop-blur`}>
         {onBack && (
           <button type="button" onClick={onBack}
-            className={`${compact ? "min-h-12" : "min-h-14"} flex-1 rounded-2xl border-2 border-line bg-surface text-base font-extrabold transition active:scale-[0.98]`}>
+            className={`${compact ? "min-h-12" : "min-h-14"} flex-1 rounded-2xl border-2 border-line bg-surface text-base font-extrabold transition-opacity active:opacity-80`}>
             Back
           </button>
         )}
@@ -332,7 +332,7 @@ function TeamSquadEditor({ title, fallbackName, name, onName, names, onNames,
       <div className="mt-2 border-t border-line pt-1">
         <button type="button" aria-expanded={extrasOpen}
           onClick={() => setExtrasOpen(!extrasOpen)}
-          className="flex min-h-9 w-full items-center justify-between text-[13px] font-extrabold text-muted transition hover:text-brand">
+          className="flex min-h-9 w-full items-center justify-between text-[13px] font-extrabold text-muted hover:text-brand">
           <span>Extra players{extras.filter((n) => n.trim()).length
             ? ` (${extras.filter((n) => n.trim()).length})` : ""}</span>
           <span aria-hidden>{extrasOpen ? "▲" : "▼"}</span>
@@ -357,7 +357,7 @@ function TeamSquadEditor({ title, fallbackName, name, onName, names, onNames,
               ))}
             </div>
             <button type="button" onClick={() => onExtras([...extras, ""])}
-              className="flex min-h-11 w-full items-center justify-center rounded-xl border-2 border-dashed border-brand/50 text-sm font-extrabold text-brand transition active:scale-[0.98]">
+              className="flex min-h-11 w-full items-center justify-center rounded-xl border-2 border-dashed border-brand/50 text-sm font-extrabold text-brand transition-opacity active:opacity-80">
               + Add extra player
             </button>
             <p className="text-[12px] font-semibold text-muted">
@@ -639,8 +639,7 @@ function CreateInner() {
         {TABS.map(([key, label]) => (
           <button key={key} role="tab" aria-selected={tab === key} onClick={() => { setTab(key); setMsg(null); }}
             className={`relative min-h-10 whitespace-nowrap rounded-xl px-0.5 text-[12px] font-bold sm:min-h-11 sm:px-1 sm:text-sm ${tab === key ? "text-white" : "text-muted"}`}>
-            {tab === key && <motion.span layoutId="create-pill" className="absolute inset-0 rounded-xl bg-brand"
-              transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+            {tab === key && <span className="absolute inset-0 rounded-xl bg-brand" />}
             <span className="relative">{label}</span>
           </button>
         ))}
@@ -649,8 +648,8 @@ function CreateInner() {
       {msg && <p className="mt-4 rounded-xl bg-surface2 px-4 py-3 text-sm font-bold">{msg}</p>}
 
       <AnimatePresence mode="wait">
-        <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="py-1.5">
+        <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }} transition={{ duration: 0.15 }} className="py-1.5">
           {tab === "match" && (tournament ? (
             <div className="space-y-5">
               <p className="rounded-xl bg-brand/5 px-4 py-3 font-semibold">
@@ -704,7 +703,7 @@ function CreateInner() {
                     {([["A", "Team 1"], ["B", "Team 2"]] as const).map(([side, label]) => (
                       <button key={side} type="button" role="tab" aria-selected={squadTab === side}
                         onClick={() => setSquadTab(side)}
-                        className={`min-h-10 truncate rounded-xl px-2 text-sm font-extrabold transition active:scale-[0.98] ${
+                        className={`min-h-10 truncate rounded-xl px-2 text-sm font-extrabold transition-opacity active:opacity-80 ${
                           squadTab === side ? "bg-brand text-white" : "text-muted"}`}>
                         {(side === "A" ? newA : newB).trim() || label}
                         {(side === "A" ? skipA : skipB) ? " · players skipped" : ""}
@@ -728,7 +727,7 @@ function CreateInner() {
                   {!(skipA && skipB) && (
                     <button type="button"
                       onClick={() => { setSkipA(true); setSkipB(true); }}
-                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand/50 bg-surface text-sm font-extrabold text-brand transition active:scale-[0.98]">
+                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-brand/50 bg-surface text-sm font-extrabold text-brand transition-opacity active:opacity-80">
                       Skip both player lists
                     </button>
                   )}
@@ -743,7 +742,7 @@ function CreateInner() {
                         .map(([side, label]) => (
                           <button key={side} type="button" aria-pressed={tossWinner === side}
                             onClick={() => setTossWinner(side)}
-                            className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 p-3 text-lg font-extrabold transition active:scale-[0.98] [@media(max-height:700px)]:min-h-12 [@media(max-height:700px)]:p-2 [@media(max-height:700px)]:text-base ${
+                            className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border-2 p-3 text-lg font-extrabold transition-opacity active:opacity-80 [@media(max-height:700px)]:min-h-12 [@media(max-height:700px)]:p-2 [@media(max-height:700px)]:text-base ${
                               tossWinner === side ? "border-brand bg-brand/10 shadow-[inset_0_0_0_1px_var(--brand)]" : "border-line bg-surface"}`}>
                             {label}
                             {tossWinner === side && (
@@ -765,7 +764,7 @@ function CreateInner() {
                       {([["bat", "Bat first"], ["bowl", "Bowl first"]] as const).map(([choice, label]) => (
                         <button key={choice} type="button" aria-pressed={tossDecision === choice}
                           onClick={() => setTossDecision(choice)}
-                          className={`min-h-20 rounded-2xl border-2 p-3 text-lg font-extrabold transition active:scale-[0.98] [@media(max-height:700px)]:min-h-12 [@media(max-height:700px)]:p-2 [@media(max-height:700px)]:text-base ${
+                          className={`min-h-20 rounded-2xl border-2 p-3 text-lg font-extrabold transition-opacity active:opacity-80 [@media(max-height:700px)]:min-h-12 [@media(max-height:700px)]:p-2 [@media(max-height:700px)]:text-base ${
                             tossDecision === choice ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>
                           {label}
                         </button>
@@ -817,7 +816,7 @@ function CreateInner() {
                       {TOURNAMENT_TYPES.map((meta) => (
                         <button key={meta.type} type="button" onClick={() => setTournType(meta.type)}
                           aria-pressed={tournType === meta.type}
-                          className={`min-h-12 rounded-2xl border-2 p-2.5 text-left transition active:scale-[0.98] ${
+                          className={`min-h-12 rounded-2xl border-2 p-2.5 text-left transition-opacity active:opacity-80 ${
                             tournType === meta.type ? "border-brand bg-brand/10 shadow-[inset_0_0_0_1px_var(--brand)]" : "border-line bg-surface"}`}>
                           <span className="block text-sm font-extrabold leading-tight">{meta.label}</span>
                           <span className="mt-0.5 block text-[11px] leading-snug text-muted">{meta.desc}</span>
@@ -865,7 +864,7 @@ function CreateInner() {
                               <button key={t.id} type="button"
                                 onClick={() => setSelectedTeams(on
                                   ? selectedTeams.filter((x) => x !== t.id) : [...selectedTeams, t.id])}
-                                className={`min-h-12 rounded-xl border-2 px-4 font-bold transition active:scale-95 ${
+                                className={`min-h-12 rounded-xl border-2 px-4 font-bold transition-opacity active:opacity-80 ${
                                   on ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>
                                 {t.name}
                               </button>
@@ -895,7 +894,7 @@ function CreateInner() {
                 <div className="flex flex-wrap gap-2">
                   {COLORS.map((c) => (
                     <button key={c} type="button" aria-label={`Colour ${c}`} onClick={() => setTeamColor(c)}
-                      className={`h-12 w-12 rounded-full transition active:scale-90 ${teamColor === c ? "ring-4 ring-brand/40" : ""}`}
+                      className={`h-12 w-12 rounded-full transition-opacity active:opacity-80 ${teamColor === c ? "ring-4 ring-brand/40" : ""}`}
                       style={{ background: c }} />
                   ))}
                 </div></div>
@@ -929,10 +928,10 @@ function CreateInner() {
                               return d;
                             });
                           }}
-                          className="min-h-11 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 font-semibold transition hover:border-line focus:border-brand focus:outline-none" />
+                          className="min-h-11 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 font-semibold hover:border-line focus:border-brand focus:outline-none" />
                         <span className="shrink-0 text-muted">{t.players.length} players</span>
                         <DeleteButton kind="team" id={t.id} name={t.name}
-                          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-live/50 bg-surface px-3 text-[13px] font-bold text-live transition hover:border-live active:scale-[0.98]" />
+                          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-live/50 bg-surface px-3 text-[13px] font-bold text-live hover:border-live active:opacity-80" />
                       </li>
                     ))}
                   </ul>
@@ -955,7 +954,7 @@ function CreateInner() {
                 <div className="flex flex-wrap gap-2">
                   {["Batter", "Bowler", "All-rounder", "Wicket-keeper"].map((r) => (
                     <button key={r} type="button" onClick={() => setPlayerRole(r)}
-                      className={`min-h-12 rounded-xl border-2 px-4 font-bold transition active:scale-95 ${
+                      className={`min-h-12 rounded-xl border-2 px-4 font-bold transition-opacity active:opacity-80 ${
                         playerRole === r ? "border-brand bg-brand text-white" : "border-line bg-surface"}`}>{r}</button>
                   ))}
                 </div></div>

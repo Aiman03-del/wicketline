@@ -55,16 +55,14 @@ export default function Home() {
         {HOME_TABS.map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={active === key}
             onClick={() => setTab(key)}
-            className={`relative -mb-px flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap pb-2.5 text-sm transition ${
+            className={`relative -mb-px flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap pb-2.5 text-sm ${
               active === key ? "font-extrabold text-ink" : "font-semibold text-muted hover:text-ink"}`}>
             {key === "live" && live.length > 0 && (
               <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-live" />
             )}
             {label}
             {active === key && (
-              <motion.span layoutId="home-underline"
-                className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-accent"
-                transition={{ type: "spring", stiffness: 420, damping: 34 }} />
+              <span className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-accent" />
             )}
           </button>
         ))}
@@ -97,9 +95,9 @@ export default function Home() {
                   const champId = championForCard(t, ms);
                   const champ = champId ? data.teams.find((x) => x.id === champId) : undefined;
                   return (
-                    <motion.div key={t.id} {...fadeUp} transition={{ ...fadeUp.transition, delay: i * 0.05 }}>
+                    <motion.div key={t.id} {...fadeUp}>
                       <Link href={`/tournament?id=${t.id}`}
-                        className="block rounded-2xl border border-line bg-surface p-5 transition hover:border-brand/50 hover:shadow-md">
+                        className="block rounded-2xl border border-line bg-surface p-5 hover:border-brand/50">
                         <div className="flex items-start justify-between gap-3">
                           <h3 className="text-lg font-extrabold leading-snug">{t.name}</h3>
                           <span className="shrink-0 rounded-full bg-surface2 px-2.5 py-1 text-[11px] font-bold">
