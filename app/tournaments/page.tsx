@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { PlusCircle, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { EmptyState, fadeUp, LoadingSkeleton, btnPrimary } from "@/components/ui";
-import { JoinWithCode } from "@/components/join-code";
+import { JoinTournamentButton } from "@/components/join-code";
 
 export default function Tournaments() {
   const { data } = useStore();
@@ -15,13 +15,14 @@ export default function Tournaments() {
         <h1 className="flex items-center gap-2 text-3xl font-extrabold tracking-tight">
           <Trophy className="text-brand" /> Tournaments
         </h1>
-        <Link href="/create?tab=tournament" className={btnPrimary}><PlusCircle size={18} /> New tournament</Link>
+        <div className="grid w-full grid-cols-2 gap-2.5 sm:w-auto">
+          <Link href="/create?tab=tournament" className={`${btnPrimary} min-h-14 px-2! text-sm whitespace-nowrap`}><Trophy size={18} /> Create tournament</Link>
+          <JoinTournamentButton className={`${btnPrimary} min-h-14 px-2! text-sm whitespace-nowrap`} />
+        </div>
       </div>
-      <div className="mb-6"><JoinWithCode /></div>
       {data.tournaments.length === 0 ? (
         <EmptyState title="No tournaments yet"
-          hint="Long pitch or short pitch — pick a preset and create one in a minute."
-          action={<Link href="/create?tab=tournament" className={btnPrimary}>Create tournament</Link>} />
+          hint="Long pitch or short pitch — pick a preset and create one in a minute, or join one with a room code." />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {data.tournaments.map((t, i) => {

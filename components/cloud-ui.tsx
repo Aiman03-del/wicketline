@@ -28,6 +28,36 @@ export function ImportPrompt() {
   );
 }
 
+/** Login modal (Google + Email) reused wherever an action needs an account. */
+export function LoginModal({ title, message, onClose, onDone }: {
+  title?: string; message?: string; onClose: () => void; onDone: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4"
+      onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={title ?? "Log in"}
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-6 sm:rounded-3xl">
+        <div className="mb-1 flex items-start justify-between gap-3">
+          <h2 className="text-xl font-extrabold">{title ?? "Log in"}</h2>
+          <button onClick={onClose} aria-label="Close"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface2 text-muted transition hover:text-ink">
+            <X size={18} /></button>
+        </div>
+        {message && <p className="mb-3 text-sm leading-relaxed text-muted">{message}</p>}
+        <AuthForm onDone={onDone} />
+      </div>
+    </div>
+  );
+}
+
 export function AuthForm({ onDone }: { onDone: () => void }) {
   const { signIn, signUp, signInGoogle, cloudReady, user, signOut } = useStore();
   const [tab, setTab] = useState<"in" | "up">("in");

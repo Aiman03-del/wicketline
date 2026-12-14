@@ -9,11 +9,12 @@ import { deviceId } from "@/lib/join-code";
 import { pointsTable, plural, quotaSummary } from "@/lib/engine";
 import { EmptyState, fadeUp, inningsLine, LoadingSkeleton, TeamBadge, btnPrimary } from "./ui";
 import { MembersList } from "./join-code";
+import { LoginModal } from "./cloud-ui";
 
 const slugFor = (id: string) => id.toLowerCase().replace(/[^a-z0-9-]/g, "");
 
-/** Public tournament room reached by join code. Viewing and joining need
- *  no account: enter code -> see tournament -> type name -> Join. */
+/** Public tournament room reached by join code. Viewing needs no account;
+ *  joining requires login. */
 export function TournamentRoom({ code }: { code: string }) {
   const { user, data } = useStore();
   const [room, setRoom] = useState<PublicTournament | null>(null);
@@ -22,6 +23,7 @@ export function TournamentRoom({ code }: { code: string }) {
   const [name, setName] = useState("");
   const [joinedName, setJoinedName] = useState("");
   const [busy, setBusy] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -63,6 +65,7 @@ export function TournamentRoom({ code }: { code: string }) {
   const mine = data?.tournaments.some((x) => x.id === t.id);
 
   const join = async () => {
+    if (!user) { setLoginOpen(true); return; }
     const clean = name.trim().replace(/\s+/g, " ");
     if (clean.length < 2) { setErr("Enter your name first."); return; }
     setBusy(true); setErr("");
@@ -108,8 +111,15 @@ export function TournamentRoom({ code }: { code: string }) {
         <p className="mt-1 text-sm text-muted">
           {joinedName
             ? "You joined this room with the code. Fixtures, points table and live scores are below."
-            : "No account needed. Type your name and join the room."}
+            : user ? "Type your name and join the room."
+            : "You can watch this tournament without an account. Log in to join it."}
         </p>
+        {!user ? (
+          <button onClick={() => setLoginOpen(true)}
+            className={`${btnPrimary} mt-3 min-h-14 w-full text-base sm:w-auto sm:px-7`}>
+            Log in to join
+          </button>
+        ) : (
         <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
           <input value={name} aria-label="Your name"
             onChange={(e) => { setName(e.target.value); setErr(""); }}
@@ -121,6 +131,13 @@ export function TournamentRoom({ code }: { code: string }) {
             {busy ? "Joining..." : joinedName ? <><Check size={18} /> Update name</> : "Join"}
           </button>
         </div>
+        )}
+        {loginOpen && (
+          <LoginModal title="Log in to join"
+            message="Joining a tournament needs an account. Log in with Google or email, then tap Join."
+            onClose={() => setLoginOpen(false)}
+            onDone={() => setLoginOpen(false)} />
+        )}
         {err && <p className="mt-2 text-sm font-bold text-live">{err}</p>}
         <h3 className="mb-2 mt-5 flex items-center gap-2 text-sm font-extrabold uppercase tracking-wide text-muted">
           <Users size={16} /> Joined players ({room.members.length})

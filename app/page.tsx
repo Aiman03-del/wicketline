@@ -6,7 +6,7 @@ import { ArrowRight, Play, Trophy } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { EmptyState, fadeUp, LoadingSkeleton, MatchCard, btnGhost, btnPrimary } from "@/components/ui";
 import { LogoZoom } from "@/components/logo-zoom";
-import { JoinWithCode } from "@/components/join-code";
+import { JoinTournamentButton } from "@/components/join-code";
 
 const HOME_TABS = [
   ["live", "Live now"],
@@ -50,6 +50,7 @@ export default function Home() {
         <div className="mt-5 flex flex-wrap gap-3">
           <Link href="/create" className={btnPrimary}><Play size={18} /> Start a match</Link>
           <Link href="/create?tab=tournament" className={btnGhost}><Trophy size={17} /> Create tournament</Link>
+          <JoinTournamentButton className={btnGhost} />
         </div>
         </div>
         <div className="hidden shrink-0 sm:block">
@@ -100,11 +101,13 @@ export default function Home() {
 
         {active === "tournaments" && (
           <>
-          <div className="mb-4"><JoinWithCode /></div>
+          <div className="mb-4 grid grid-cols-2 gap-2.5">
+            <Link href="/create?tab=tournament" className={`${btnPrimary} min-h-14 px-2! text-sm whitespace-nowrap`}><Trophy size={18} /> Create tournament</Link>
+            <JoinTournamentButton className={`${btnPrimary} min-h-14 px-2! text-sm whitespace-nowrap`} />
+          </div>
           {data.tournaments.length === 0 ? (
             <EmptyState title="No tournaments yet"
-              hint="Create your first tournament in under a minute."
-              action={<Link href="/create?tab=tournament" className={btnPrimary}>Create tournament</Link>} />
+              hint="Create your first tournament in under a minute, or join one with a room code." />
           ) : (
             <>
               <div className="mb-3 flex items-center justify-end">
