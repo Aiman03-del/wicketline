@@ -40,7 +40,7 @@ function Scorer() {
   } | null>(null);
   const [newBatterName, setNewBatterName] = useState("");
   const [newBowlerName, setNewBowlerName] = useState("");
-  const [fielderId, setFielderId] = useState("");
+  const [pendingFielder, setPendingFielder] = useState<WicketType | null>(null);
   const overlayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [lock, setLock] = useState<{ claimed: boolean; holder: string } | null>(null);
   const matchIdForLock = id;
@@ -164,7 +164,7 @@ function Scorer() {
     if (!inn) return;
     const res = applyDelivery(match, inn, input, target);
     if (res.error) { setError(res.error); return; }
-    setError(null); setExtraMode(null); setWicketOpen(false); setFielderId("");
+    setError(null); setExtraMode(null); setWicketOpen(false); setPendingFielder(null);
     const next: Match = JSON.parse(JSON.stringify(match));
     next.innings[next.innings.length - 1] = res.innings;
     next.status = "live";
@@ -659,7 +659,7 @@ function Scorer() {
           </h2>
           <p className="mt-1 text-muted">{batTeam.name} {summary.runs}/{summary.wickets} ({summary.oversText} overs)</p>
           {match.status === "completed" && (
-            <ManOfMatchCard match={match} teams={data.teams} onOverride={(playerId) => {
+            <ManOfMatchCard autoOpen match={match} teams={data.teams} onOverride={(playerId) => {
               const next: Match = JSON.parse(JSON.stringify(match));
               next.manOfMatchId = playerId;
               saveMatch(next);
@@ -745,7 +745,7 @@ function Scorer() {
           <motion.div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.01 } }}
-            onClick={() => setWicketOpen(false)}>
+            onClick={() => { setWicketOpen(false); setPendingFielder(null); }}>
             <motion.div role="dialog" aria-label="How was the batter out"
               initial={{ y: 60 }} animate={{ y: 0 }}
               exit={{ opacity: 0, transition: { duration: 0.01 } }}
@@ -762,25 +762,38 @@ function Scorer() {
                   Free hit in play — only a run out is possible.
                 </p>
               )}
-              <label className="mb-3 block">
-                <span className="mb-1.5 block text-[13px] font-bold text-muted">
-                  Fielder — for a catch, run out or stumping (optional, earns award points)
-                </span>
-                <select value={fielderId} aria-label="Fielder"
-                  onChange={(e) => setFielderId(e.target.value)}
-                  className="min-h-12 w-full rounded-xl border border-line bg-bg px-3.5 text-base font-semibold">
-                  <option value="">Not recorded</option>
-                  {bowlTeam.players.map((p) => <option key={p.id} value={p.id}>{playerLabel(bowlTeam, p.id)}</option>)}
-                </select>
-              </label>
+              {pendingFielder ? (
+                <div>
+                  <p className="text-sm font-bold">
+                    {pendingFielder === "caught" ? "Who took the catch?" : pendingFielder === "stumped" ? "Who did the stumping?" : "Who did the run out?"}
+                    <span className="block text-[13px] font-semibold text-muted">Optional — tap a name for award points, or skip. Scoring never waits.</span>
+                  </p>
+                  <button onClick={() => deliver(pendingFielder === "runout"
+                      ? { runs: runOutRuns, wicketType: "runout", outBatter: runOutWho }
+                      : { runs: 0, wicketType: pendingFielder })}
+                    className="mt-3 min-h-14 w-full rounded-xl bg-live text-lg font-extrabold text-white active:scale-[0.98]">
+                    Skip — no fielder
+                  </button>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {bowlTeam.players.map((pl) => (
+                      <button key={pl.id}
+                        onClick={() => deliver(pendingFielder === "runout"
+                          ? { runs: runOutRuns, wicketType: "runout", outBatter: runOutWho, fielderId: pl.id, fielder: playerName(bowlTeam, pl.id) }
+                          : { runs: 0, wicketType: pendingFielder, fielderId: pl.id, fielder: playerName(bowlTeam, pl.id) })}
+                        className="min-h-12 rounded-full border-2 border-line bg-bg px-4 text-sm font-bold transition hover:border-live active:scale-95">
+                        {playerLabel(bowlTeam, pl.id)}
+                      </button>
+                    ))}
+                  </div>
+                  <button onClick={() => setPendingFielder(null)} className="mt-3 min-h-11 text-sm font-bold text-muted">Back</button>
+                </div>
+              ) : (<>
               <div className="grid grid-cols-2 gap-2.5">
                 {WICKETS.filter((w) => w.type !== "runout").map(({ type, label }) => (
                   <button key={type} disabled={inn.nextFreeHit}
-                    onClick={() => deliver({
-                      runs: 0, wicketType: type,
-                      ...(fielderId && (type === "caught" || type === "stumped")
-                        ? { fielderId, fielder: playerName(bowlTeam, fielderId) } : {}),
-                    })}
+                    onClick={() => (type === "caught" || type === "stumped")
+                      ? setPendingFielder(type)
+                      : deliver({ runs: 0, wicketType: type })}
                     className="min-h-14 rounded-xl border-2 border-line bg-bg font-extrabold transition hover:border-live active:scale-95 disabled:opacity-40">
                     {label}
                   </button>
@@ -806,14 +819,12 @@ function Scorer() {
                         runOutRuns === r ? "border-live bg-live/5" : "border-line bg-surface"}`}>{r}</button>
                   ))}
                 </div>
-                <button onClick={() => deliver({
-                    runs: runOutRuns, wicketType: "runout", outBatter: runOutWho,
-                    ...(fielderId ? { fielderId, fielder: playerName(bowlTeam, fielderId) } : {}),
-                  })}
+                <button onClick={() => setPendingFielder("runout")}
                   className="mt-3 min-h-13 w-full rounded-xl bg-live py-3.5 font-extrabold text-white active:scale-[0.98]">
-                  Confirm run out
+                  Run out
                 </button>
               </div>
+              </>)}
             </motion.div>
           </motion.div>
         )}
